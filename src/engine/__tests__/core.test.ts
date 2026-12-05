@@ -1,0 +1,272 @@
+import ExcelJS from "exceljs";
+import { describe, expect, it } from "vitest";
+import { generateSampleNifty5Y, parseNiftyCsvOrJson } from "../dataLoader";
+import { buildExcelWorkbook, buildSignalLogsWorkbook } from "../excelExport";
+import { getBarColor, groupConsecutiveBoxes } from "../grouping";
+import {
+  computeRsi,
+  computeRsiStats,
+  computeWilliamsR,
+  computeWilliamsRStats,
+} from "../indicators";
+import { analyzeFiveCandles } from "../patterns";
+import { buildTimeframeSeries, getSnapshotAtBaseIndex } from "../resample";
+import { evaluateSignalCondition } from "../signals";
+import { TIMEFRAME_KEYS, type BoxColor, type CandleBar, type SignalRuleConfig } from "../types";
+
+function makeBar(timeOffsetMin: number, open: number, high: number, low: number, close: number): CandleBar {
+  const base = Date.parse("2025-01-06T09:15:00+05:30") + timeOffsetMin * 60_000;
+  return {
+    time: base,
+    label: `2025-01-06 +${timeOffsetMin}m`,
+    dateStr: "2025-01-06",
+    open,
+    high,
+    low,
+    close,
+    volume: 1000,
+  };
+}
+
+describe("NIFTY Resampling & No-Lookahead", () => {
+  it("resamples 5m bars into 15m, 30m, 1hr, and 1d accurately", () => {
+    const bars5m = [
+      makeBar(0, 24000, 24020, 23990, 24010),
+      makeBar(5, 24010, 24035, 24005, 24030),
+      makeBar(10, 24030, 24040, 24015, 24025),
+      makeBar(15, 24025, 24050, 24020, 24045),
+    ];
+
+    const s15 = buildTimeframeSeries(bars5m, "15m");
+    expect(s15.bars.length).toBe(2);
+    expect(s15.bars[0].open).toBe(24000);
+    expect(s15.bars[0].high).toBe(24040);
+    expect(s15.bars[0].low).toBe(23990);
+    expect(s15.bars[0].close).toBe(24025);
+    expect(s15.bars[0].volume).toBe(3000);
+
+    // Forming bar at index 1 (only first two 5m bars) must not leak bar 2's high/close
+    const snapAt1 = getSnapshotAtBaseIndex(bars5m, s15, 1, false);
+    expect(snapAt1.bar?.high).toBe(24035);
+    expect(snapAt1.bar?.close).toBe(24030);
+
+    const s1d = buildTimeframeSeries(bars5m, "1d");
+    expect(s1d.bars.length).toBe(1);
+    expect(s1d.bars[0].high).toBe(24050);
+    expect(s1d.bars[0].close).toBe(24045);
+  });
+
+  it("parses CSV timestamps and OHLCV correctly", () => {
+    const csv = [
+      "datetime,open,high,low,close,volume",
+      "2025-01-06 09:15:00,24000,24020,23990,24015,12000",
+      "2025-01-06 09:20:00,24015,24030,24010,24005,9500",
+    ].join("\n");
+    const parsed = parseNiftyCsvOrJson(csv);
+    expect(parsed.length).toBe(2);
+    expect(parsed[0].label).toBe("2025-01-06 09:15");
+    expect(getBarColor(parsed[0])).toBe("green");
+    expect(getBarColor(parsed[1])).toBe("red");
+  });
+});
+
+describe("Consecutive Same-Color Outer Grouping", () => {
+  it("groups all 32 (2^5) combinations into contiguous segments summing to 5", () => {
+    for (let mask = 0; mask < 32; mask++) {
+      const cols: BoxColor[] = TIMEFRAME_KEYS.map((_, bit) => ((mask >> bit) & 1 ? "green" : "red"));
+      const groups = groupConsecutiveBoxes(cols, TIMEFRAME_KEYS);
+      const totalLen = groups.reduce((acc, g) => acc + g.length, 0);
+      expect(totalLen).toBe(5);
+      for (let i = 1; i < groups.length; i++) {
+        expect(groups[i].color).not.toBe(groups[i - 1].color);
+      }
+    }
+  });
+});
+
+describe("5-Candle Pattern Detection", () => {
+  it("detects Bullish Engulfing and Three White Soldiers", () => {
+    const engulfing = [
+      makeBar(0, 100, 102, 99, 101),
+      makeBar(5, 101, 102, 99, 100),
+      makeBar(10, 100, 101, 98, 99),
+      makeBar(15, 105, 106, 99, 100),
+      makeBar(20, 99, 108, 98, 107),
+    ];
+    expect(analyzeFiveCandles(engulfing).patternName).toBe("Bullish Engulfing");
+
+    const soldiers = [
+      makeBar(0, 105, 106, 100, 101),
+      makeBar(5, 101, 102, 99, 100),
+      makeBar(10, 100, 105, 99.5, 104.5),
+      makeBar(15, 104.5, 110, 104, 109.5),
+      makeBar(20, 109.5, 116, 109, 115.5),
+    ];
+    expect(analyzeFiveCandles(soldiers).patternName).toBe("Three White Soldiers");
+  });
+});
+
+describe("RSI (14) & Williams %R (14) Formulas and Stats", () => {
+  it("computes bounded RSI and Williams %R with zone counts summing to 100%", () => {
+    const sample = generateSampleNifty5Y(20); // 1,500 5m bars
+    const rsi = computeRsi(sample, 14);
+    const wr = computeWilliamsR(sample, 14);
+
+    for (let i = 14; i < sample.length; i++) {
+      expect(rsi[i]).toBeGreaterThanOrEqual(0);
+      expect(rsi[i]).toBeLessThanOrEqual(100);
+      expect(wr[i]).toBeGreaterThanOrEqual(-100);
+      expect(wr[i]).toBeLessThanOrEqual(0);
+    }
+
+    const rStats = computeRsiStats(rsi, "momentum");
+    const wStats = computeWilliamsRStats(wr, "momentum");
+    expect(rStats.zones.reduce((s, z) => s + z.count, 0)).toBe(rStats.totalValid);
+    expect(wStats.zones.reduce((s, z) => s + z.count, 0)).toBe(wStats.totalValid);
+    expect(rStats.bullishPct + rStats.bearishPct).toBeCloseTo(100, 5);
+    expect(wStats.bullishPct + wStats.bearishPct).toBeCloseTo(100, 5);
+  });
+});
+
+describe("Manual Signal Rule Evaluation & Excel Workbook", () => {
+  const baseCfg: SignalRuleConfig = {
+    mode: "manual",
+    timeframe: "5m",
+    combinator: "AND",
+    rsiRule: { enabled: true, op: ">=", value: 60, maxValue: 80 },
+    wrRule: { enabled: true, op: ">=", value: -30, maxValue: -10 },
+    manualRsi: 64,
+    manualWr: -25,
+    requireSameColor5m15m: false,
+    soundEnabled: true,
+    volume: 0.7,
+    cooldownMs: 900,
+  };
+
+  it("evaluates manual RSI & W%R conditions accurately", () => {
+    const hit = evaluateSignalCondition(64, -25, baseCfg, true);
+    expect(hit.triggered).toBe(true);
+    expect(hit.direction).toBe("BULLISH");
+
+    const miss = evaluateSignalCondition(55, -25, baseCfg, true);
+    expect(miss.triggered).toBe(false);
+  });
+
+  it("builds a valid .xlsx workbook with 4-row sheet and 5m/15m number-only RSI & W%R cells", async () => {
+    const sample = generateSampleNifty5Y(3); // 225 bars
+    const seriesMap = {
+      "5m": buildTimeframeSeries(sample, "5m"),
+      "15m": buildTimeframeSeries(sample, "15m"),
+      "30m": buildTimeframeSeries(sample, "30m"),
+      "1hr": buildTimeframeSeries(sample, "1hr"),
+      "1d": buildTimeframeSeries(sample, "1d"),
+    };
+    const lastIdx = sample.length - 1;
+    const snapshots = TIMEFRAME_KEYS.map((tf) => {
+      const snap = getSnapshotAtBaseIndex(sample, seriesMap[tf], lastIdx, false);
+      return {
+        tf,
+        bar: snap.bar,
+        trailing5: snap.trailing5,
+        rsi: snap.rsi,
+        williamsR: snap.williamsR,
+        color: getBarColor(snap.bar),
+      };
+    });
+
+    // Tiny 1x1 PNG bytes for test embedding
+    const dummyPng = new Uint8Array([
+      137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 13, 73, 72, 68, 82, 0, 0, 0, 1, 0, 0, 0, 1, 8, 6, 0, 0, 0, 31, 21, 196,
+      137, 0, 0, 0, 13, 73, 68, 65, 84, 120, 156, 99, 96, 0, 0, 0, 2, 0, 1, 226, 33, 188, 51, 0, 0, 0, 0, 73, 69, 78, 68,
+      174, 66, 96, 130,
+    ]);
+
+    const buf = await buildExcelWorkbook({
+      baseBars: sample,
+      seriesMap,
+      snapshots,
+      overboughtMode: "momentum",
+      showAllRow34: false,
+      signalConfig: baseCfg,
+      signalLogs: [],
+      scope: "summary_window",
+      windowStartIdx: 0,
+      windowEndIdx: lastIdx,
+      fiveCandlePngs: {
+        "5m": dummyPng,
+        "15m": dummyPng,
+        "30m": dummyPng,
+        "1hr": dummyPng,
+        "1d": dummyPng,
+      },
+    });
+
+    const wb = new ExcelJS.Workbook();
+    await wb.xlsx.load(buf);
+    const ws4 = wb.getWorksheet("Dashboard_4Row_View");
+    expect(ws4).toBeDefined();
+    // Row 1: Only numbers/labels 5, 15, 30, 1hr, 1d
+    expect(ws4!.getRow(1).getCell(1).value).toBe(5);
+    expect(ws4!.getRow(1).getCell(2).value).toBe(15);
+    expect(ws4!.getRow(1).getCell(3).value).toBe(30);
+    expect(ws4!.getRow(1).getCell(4).value).toBe("1hr");
+    expect(ws4!.getRow(1).getCell(5).value).toBe("1d");
+    // Row 2: Image only (cell text empty)
+    expect(ws4!.getRow(2).getCell(1).value).toBeNull();
+    expect(ws4!.getImages().length).toBe(5);
+    // Row 3 & 4: 5m and 15m have numeric RSI & W%R; 30m/1hr/1d are empty when showAllRow34=false
+    expect(typeof ws4!.getRow(3).getCell(1).value).toBe("number");
+    expect(typeof ws4!.getRow(3).getCell(2).value).toBe("number");
+    expect(ws4!.getRow(3).getCell(3).value).toBeNull();
+    expect(typeof ws4!.getRow(4).getCell(1).value).toBe("number");
+    expect(typeof ws4!.getRow(4).getCell(2).value).toBe("number");
+    expect(ws4!.getRow(4).getCell(3).value).toBeNull();
+
+    expect(wb.getWorksheet("RSI_WR_5Y_Stats")).toBeDefined();
+    expect(wb.getWorksheet("Signals_Log")).toBeDefined();
+    expect(wb.getWorksheet("MTF_Aligned_Timeline")).toBeDefined();
+    expect(wb.getWorksheet("5m_Data")).toBeDefined();
+    expect(wb.getWorksheet("1d_Data")).toBeDefined();
+
+    // Verify formatting (fills, number formats, borders, autoFilters)
+    const wsStats = wb.getWorksheet("RSI_WR_5Y_Stats")!;
+    expect(wsStats.autoFilter).toBe("A1:H1");
+    expect(wsStats.getRow(2).getCell(6).numFmt).toBe("0.00%");
+    expect(wsStats.getRow(2).getCell(5).numFmt).toBe("#,##0");
+
+    const wsMtf = wb.getWorksheet("MTF_Aligned_Timeline")!;
+    expect(wsMtf.autoFilter).toBe("A1:L1");
+    expect(wsMtf.getRow(2).getCell(2).numFmt).toBe("#,##0.00");
+
+    const ws5m = wb.getWorksheet("5m_Data")!;
+    expect(ws5m.autoFilter).toBe("A1:K1");
+    expect(ws5m.getRow(2).getCell(2).numFmt).toBe("#,##0.00");
+    expect(ws5m.getRow(20).getCell(10).fill).toBeDefined();
+  });
+
+  it("builds a formatted RSI & W%R Signal Logs Excel workbook", async () => {
+    const logs = [
+      {
+        id: "1",
+        timestampLabel: "2026-12-04 11:25",
+        source: "Manual Input" as const,
+        timeframe: "5m" as const,
+        rsi: 64.2,
+        williamsR: -25.1,
+        direction: "BULLISH" as const,
+        summary: "RSI 64.2 >= 60 AND W%R -25.1 >= -30",
+      },
+    ];
+    const buf = await buildSignalLogsWorkbook(logs, "momentum", logs);
+    const wb = new ExcelJS.Workbook();
+    await wb.xlsx.load(buf);
+
+    const wsLogs = wb.getWorksheet("RSI_WR_Signal_Logs")!;
+    expect(wsLogs).toBeDefined();
+    expect(wsLogs.autoFilter).toBe("A1:G1");
+    expect(wsLogs.getRow(2).getCell(4).value).toBe(64.2);
+    expect(wsLogs.getRow(2).getCell(4).numFmt).toBe("0.0");
+    expect(wsLogs.getRow(2).getCell(5).value).toBe(-25.1);
+    expect(wb.getWorksheet("5Y_Rule_Matches")).toBeDefined();
+  });
+});

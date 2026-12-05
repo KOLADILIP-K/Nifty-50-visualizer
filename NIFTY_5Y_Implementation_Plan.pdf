@@ -1,0 +1,501 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [7 0 R 9 0 R 11 0 R 13 0 R] /Count 4 >>
+endobj
+3 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+4 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>
+endobj
+5 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Courier >>
+endobj
+6 0 obj
+<< /Length 6489 >>
+stream
+q 0.059 0.090 0.165 rg 40.00 727.89 515.28 74.00 re f Q
+q BT /F2 16.0 Tf 1.000 1.000 1.000 rg 56.00 777.89 Td (NIFTY 5-Year Multi-Timeframe Color-Coded Dashboard) Tj ET Q
+q BT /F1 9.2 Tf 0.886 0.910 0.941 rg 56.00 761.89 Td (Implementation Plan: 4-Row Core Layout, Formulas, Signal & Sound Alerts & Excel Export) Tj ET Q
+q 0.60 w 0.118 0.161 0.231 rg 0.278 0.333 0.412 RG 56.00 737.89 89.20 15.00 re B Q
+q BT /F2 7.6 Tf 0.886 0.910 0.941 rg 63.00 742.39 Td (4-Row Clean Grid) Tj ET Q
+q 0.60 w 0.118 0.161 0.231 rg 0.278 0.333 0.412 RG 151.20 737.89 131.50 15.00 re B Q
+q BT /F2 7.6 Tf 0.886 0.910 0.941 rg 158.20 742.39 Td (5m | 15m | 30m | 1hr | 1d) Tj ET Q
+q 0.60 w 0.118 0.161 0.231 rg 0.278 0.333 0.412 RG 288.70 737.89 126.80 15.00 re B Q
+q BT /F2 7.6 Tf 0.886 0.910 0.941 rg 295.70 742.39 Td (RSI & W%R Alerts + Sound) Tj ET Q
+q 0.60 w 0.118 0.161 0.231 rg 0.278 0.333 0.412 RG 421.50 737.89 131.50 15.00 re B Q
+q BT /F2 7.6 Tf 0.886 0.910 0.941 rg 428.50 742.39 Td (Excel \(.xlsx\) + PNG Image) Tj ET Q
+q BT /F2 12.5 Tf 0.059 0.090 0.165 rg 40.00 695.89 Td (1. Core 4-Row Specification & Verified Tech Stack) Tj ET Q
+q 1.50 w 0.886 0.910 0.941 RG 40.00 690.89 m 555.28 690.89 l S Q
+q BT /F2 9.3 Tf 0.145 0.388 0.922 rg 43.00 672.59 Td (*) Tj ET Q
+q BT /F2 9.3 Tf 0.059 0.090 0.165 rg 53.00 672.59 Td (Core 4-Row Layout \(UI & Excel\):) Tj ET Q
+q BT /F1 9.3 Tf 0.118 0.161 0.231 rg 215.57 672.59 Td (Row 1: Only the timeframe number \(5, 15, 30, 1hr, 1d\) inside Green/Red boxes) Tj ET Q
+q BT /F1 9.3 Tf 0.118 0.161 0.231 rg 53.00 659.57 Td (with consecutive outer boxes | Row 2: 5-candle image ONLY \(nothing else\) | Row 3: RSI number & color ONLY) Tj ET Q
+q BT /F1 9.3 Tf 0.118 0.161 0.231 rg 53.00 646.55 Td (below 5m & 15m | Row 4: Williams %R number & color ONLY below 5m & 15m.) Tj ET Q
+q BT /F2 9.3 Tf 0.145 0.388 0.922 rg 43.00 631.53 Td (*) Tj ET Q
+q BT /F2 9.3 Tf 0.059 0.090 0.165 rg 53.00 631.53 Td (Environment Verified:) Tj ET Q
+q BT /F1 9.3 Tf 0.118 0.161 0.231 rg 164.42 631.53 Td (Node.js v24.20.0 and npm 11.19.0 installed in d:\\KOLADILIP K\\PI\\color coding \(Python is) Tj ET Q
+q BT /F1 9.3 Tf 0.118 0.161 0.231 rg 53.00 618.51 Td (not installed\).) Tj ET Q
+q BT /F2 9.3 Tf 0.145 0.388 0.922 rg 43.00 603.49 Td (*) Tj ET Q
+q BT /F2 9.3 Tf 0.059 0.090 0.165 rg 53.00 603.49 Td (Frontend & Compute:) Tj ET Q
+q BT /F1 9.3 Tf 0.118 0.161 0.231 rg 154.19 603.49 Td (React + TypeScript + Vite + Tailwind CSS, SVG/Canvas 5-candle renderer, and Float64Array) Tj ET Q
+q BT /F1 9.3 Tf 0.118 0.161 0.231 rg 53.00 590.47 Td (Web Worker for ~93,750 5m bars over 5 years.) Tj ET Q
+q BT /F2 9.3 Tf 0.145 0.388 0.922 rg 43.00 575.45 Td (*) Tj ET Q
+q BT /F2 9.3 Tf 0.059 0.090 0.165 rg 53.00 575.45 Td (Sound & Excel Export:) Tj ET Q
+q BT /F1 9.3 Tf 0.118 0.161 0.231 rg 164.42 575.45 Td (Web Audio API \(AudioContext\) signal chimes + ExcelJS generating styled .xlsx workbooks) Tj ET Q
+q BT /F1 9.3 Tf 0.118 0.161 0.231 rg 53.00 562.43 Td (with embedded Row 2 PNG 5-candle images via workbook.addImage\(\).) Tj ET Q
+q BT /F2 12.5 Tf 0.059 0.090 0.165 rg 40.00 536.71 Td (2. Mathematical Formulas & Methodology) Tj ET Q
+q 1.50 w 0.886 0.910 0.941 RG 40.00 531.71 m 555.28 531.71 l S Q
+q BT /F2 10.5 Tf 0.118 0.161 0.231 rg 40.00 508.71 Td (2.1 NSE Session-Aware OHLCV Resampling \(5m -> 15m, 30m, 1hr, 1d\)) Tj ET Q
+q BT /F1 9.5 Tf 0.118 0.161 0.231 rg 40.00 491.21 Td (Base input consists of 5-minute NIFTY OHLCV bars over 5 years \(~250 trading days/yr x 75 bars/day = ~93,750) Tj ET Q
+q BT /F1 9.5 Tf 0.118 0.161 0.231 rg 40.00 477.72 Td (bars\) aligned to NSE hours \(09:15 to 15:30 IST, 375 min/session\):) Tj ET Q
+q 0.80 w 0.973 0.980 0.988 rg 0.886 0.910 0.941 RG 40.00 412.73 515.28 58.00 re B Q
+q 0.145 0.388 0.922 rg 40.00 412.73 3.50 58.00 re f Q
+q BT /F3 8.9 Tf 0.059 0.090 0.165 rg 51.00 452.73 Td (For ordered 5m bars B = {b_1, b_2, ..., b_k} inside a bucket \(5m, 15m, 30m, 1hr, 1d\):) Tj ET Q
+q BT /F3 8.9 Tf 0.059 0.090 0.165 rg 51.00 438.73 Td (  O_B = O\(b_1\),   H_B = max\(H_i\),   L_B = min\(L_i\),   C_B = C\(b_k\),   V_B = sum\(V_i\)) Tj ET Q
+q BT /F3 8.9 Tf 0.059 0.090 0.165 rg 51.00 424.73 Td (No-Lookahead Sync: At scrubber time t, higher timeframes use only 5m bars <= t.) Tj ET Q
+q BT /F2 10.5 Tf 0.118 0.161 0.231 rg 40.00 391.73 Td (2.2 Row 1: Number-Only Color Boxes & Consecutive Outer Bounding Box) Tj ET Q
+q 0.80 w 0.973 0.980 0.988 rg 0.886 0.910 0.941 RG 40.00 325.73 515.28 58.00 re B Q
+q 0.145 0.388 0.922 rg 40.00 325.73 3.50 58.00 re f Q
+q BT /F3 8.9 Tf 0.059 0.090 0.165 rg 51.00 365.73 Td (For each timeframe k in {5, 15, 30, 1hr, 1d}:) Tj ET Q
+q BT /F3 8.9 Tf 0.059 0.090 0.165 rg 51.00 351.73 Td (  Color\(k\) = GREEN \(Bullish\) if C_k >= O_k,  else RED \(Bearish\) if C_k < O_k) Tj ET Q
+q BT /F3 8.9 Tf 0.059 0.090 0.165 rg 51.00 337.73 Td (Box Text = ONLY the timeframe number \(5, 15, 30, 1hr, 1d\) - no OHLC/% clutter inside box.) Tj ET Q
+q BT /F1 9.5 Tf 0.118 0.161 0.231 rg 40.00 309.23 Td (Outer Grouping Algorithm: Run-length encode [5, 15, 30, 1hr, 1d] left-to-right into contiguous same-color) Tj ET Q
+q BT /F1 9.5 Tf 0.118 0.161 0.231 rg 40.00 295.74 Td (segments. Any segment of length >= 2 is wrapped inside a thick outer bounding box of that same color. The same) Tj ET Q
+q BT /F1 9.5 Tf 0.118 0.161 0.231 rg 40.00 282.25 Td (rule groups consecutive streaks over time.) Tj ET Q
+q BT /F2 10.5 Tf 0.118 0.161 0.231 rg 40.00 261.26 Td (2.3 Row 2, Row 3 & Row 4: 5-Candle Image + 5m/15m RSI & W%R \(Number & Color Only\)) Tj ET Q
+q 0.80 w 0.973 0.980 0.988 rg 0.886 0.910 0.941 RG 40.00 181.26 515.28 72.00 re B Q
+q 0.145 0.388 0.922 rg 40.00 181.26 3.50 72.00 re f Q
+q BT /F3 8.9 Tf 0.059 0.090 0.165 rg 51.00 235.26 Td (Row 2 \(5-Candle Image Only\):  Trailing 5 candles [c_\(t-4\)..c_t], Body_i = |C_i - O_i|,) Tj ET Q
+q BT /F3 8.9 Tf 0.059 0.090 0.165 rg 51.00 221.26 Td (  UpperWick_i = H_i - max\(O_i, C_i\),  LowerWick_i = min\(O_i, C_i\) - L_i  \(Image only, no text\)) Tj ET Q
+q BT /F3 8.9 Tf 0.059 0.090 0.165 rg 51.00 207.26 Td (Row 3 \(RSI below 5m & 15m\):   ONLY numeric RSI value + Green/Red cell color) Tj ET Q
+q BT /F3 8.9 Tf 0.059 0.090 0.165 rg 51.00 193.26 Td (Row 4 \(W%R below 5m & 15m\):   ONLY numeric Williams %R value + Green/Red cell color) Tj ET Q
+q 0.5 w 0.886 0.910 0.941 RG 40 26 m 555.28 26 l S Q
+q BT /F1 8 Tf 0.278 0.333 0.412 rg 40 15 Td (NIFTY 5Y Multi-Timeframe Color-Coded Dashboard - Implementation Plan) Tj ET Q
+q BT /F1 8 Tf 0.278 0.333 0.412 rg 500.28 15 Td (Page 1 of 4) Tj ET Q
+endstream
+endobj
+7 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /Font << /F1 3 0 R /F2 4 0 R /F3 5 0 R >> >> /Contents 6 0 R >>
+endobj
+8 0 obj
+<< /Length 7013 >>
+stream
+q BT /F2 10.5 Tf 0.118 0.161 0.231 rg 40.00 787.89 Td (2.4 RSI \(14\) - Wilder Smoothing Formula) Tj ET Q
+q 0.80 w 0.973 0.980 0.988 rg 0.886 0.910 0.941 RG 40.00 707.89 515.28 72.00 re B Q
+q 0.145 0.388 0.922 rg 40.00 707.89 3.50 72.00 re f Q
+q BT /F3 8.9 Tf 0.059 0.090 0.165 rg 51.00 761.89 Td (Delta_t = C_t - C_\(t-1\),   Gain_t = max\(Delta_t, 0\),   Loss_t = max\(-Delta_t, 0\)) Tj ET Q
+q BT /F3 8.9 Tf 0.059 0.090 0.165 rg 51.00 747.89 Td (AvgGain_n = \(1/n\)*sum_{i=1..n} Gain_i,   AvgLoss_n = \(1/n\)*sum_{i=1..n} Loss_i) Tj ET Q
+q BT /F3 8.9 Tf 0.059 0.090 0.165 rg 51.00 733.89 Td (AvgGain_t = \(AvgGain_\(t-1\)*\(n-1\) + Gain_t\)/n,  AvgLoss_t = \(AvgLoss_\(t-1\)*\(n-1\) + Loss_t\)/n) Tj ET Q
+q BT /F3 8.9 Tf 0.059 0.090 0.165 rg 51.00 719.89 Td (RS_t = AvgGain_t / AvgLoss_t,   RSI_t = 100 - \(100 / \(1 + RS_t\)\)   [100 if AvgLoss_t = 0]) Tj ET Q
+q BT /F2 10.5 Tf 0.118 0.161 0.231 rg 40.00 686.89 Td (2.5 Williams %R \(14\) Formula) Tj ET Q
+q 0.80 w 0.973 0.980 0.988 rg 0.886 0.910 0.941 RG 40.00 634.89 515.28 44.00 re B Q
+q 0.145 0.388 0.922 rg 40.00 634.89 3.50 44.00 re f Q
+q BT /F3 8.9 Tf 0.059 0.090 0.165 rg 51.00 660.89 Td (HH_t = max_{i=t-n+1..t}\(H_i\),   LL_t = min_{i=t-n+1..t}\(L_i\)) Tj ET Q
+q BT /F3 8.9 Tf 0.059 0.090 0.165 rg 51.00 646.89 Td (%R_t = -100 * \(\(HH_t - C_t\) / \(HH_t - LL_t\)\)   [-50 if HH_t = LL_t, bounded in [-100, 0]]) Tj ET Q
+q BT /F2 10.5 Tf 0.118 0.161 0.231 rg 40.00 613.89 Td (2.6 5-Year Zone Counts, Percentages & Color Coding) Tj ET Q
+q 0.80 w 0.973 0.980 0.988 rg 0.886 0.910 0.941 RG 40.00 561.89 515.28 44.00 re B Q
+q 0.145 0.388 0.922 rg 40.00 561.89 3.50 44.00 re f Q
+q BT /F3 8.9 Tf 0.059 0.090 0.165 rg 51.00 587.89 Td (Over N_valid bars per timeframe:) Tj ET Q
+q BT /F3 8.9 Tf 0.059 0.090 0.165 rg 51.00 573.89 Td (  Count\(Z\) = sum I\(Indicator_t in Z\),    Pct\(Z\) = \(Count\(Z\) / N_valid\) * 100) Tj ET Q
+q 0.80 w 0.945 0.961 0.976 rg 0.886 0.910 0.941 RG 40.00 536.89 515.28 18.00 re B Q
+q BT /F2 8.5 Tf 0.118 0.161 0.231 rg 46.00 542.39 Td (Zone) Tj ET Q
+q BT /F2 8.5 Tf 0.118 0.161 0.231 rg 151.00 542.39 Td (RSI \(14\) Condition) Tj ET Q
+q 0.60 w 0.886 0.910 0.941 RG 145.00 554.89 m 145.00 536.89 l S Q
+q BT /F2 8.5 Tf 0.118 0.161 0.231 rg 281.00 542.39 Td (Williams %R \(14\) Condition) Tj ET Q
+q 0.60 w 0.886 0.910 0.941 RG 275.00 554.89 m 275.00 536.89 l S Q
+q BT /F2 8.5 Tf 0.118 0.161 0.231 rg 426.00 542.39 Td (Color Code) Tj ET Q
+q 0.60 w 0.886 0.910 0.941 RG 420.00 554.89 m 420.00 536.89 l S Q
+q 0.60 w 1.000 1.000 1.000 rg 0.886 0.910 0.941 RG 40.00 518.89 515.28 18.00 re B Q
+q BT /F2 8.2 Tf 0.118 0.161 0.231 rg 46.00 524.39 Td (Overbought) Tj ET Q
+q BT /F1 8.2 Tf 0.118 0.161 0.231 rg 151.00 524.39 Td (RSI >= 70) Tj ET Q
+q 0.60 w 0.886 0.910 0.941 RG 145.00 536.89 m 145.00 518.89 l S Q
+q BT /F1 8.2 Tf 0.118 0.161 0.231 rg 281.00 524.39 Td (%R >= -20) Tj ET Q
+q 0.60 w 0.886 0.910 0.941 RG 275.00 536.89 m 275.00 518.89 l S Q
+q 0.086 0.639 0.290 rg 426.00 523.89 8.00 8.00 re f Q
+q BT /F1 8.2 Tf 0.118 0.161 0.231 rg 438.00 524.39 Td (Bright Emerald / Green) Tj ET Q
+q 0.60 w 0.886 0.910 0.941 RG 420.00 536.89 m 420.00 518.89 l S Q
+q 0.60 w 1.000 1.000 1.000 rg 0.886 0.910 0.941 RG 40.00 500.89 515.28 18.00 re B Q
+q BT /F2 8.2 Tf 0.118 0.161 0.231 rg 46.00 506.39 Td (Bullish Mid) Tj ET Q
+q BT /F1 8.2 Tf 0.118 0.161 0.231 rg 151.00 506.39 Td (50 <= RSI < 70) Tj ET Q
+q 0.60 w 0.886 0.910 0.941 RG 145.00 518.89 m 145.00 500.89 l S Q
+q BT /F1 8.2 Tf 0.118 0.161 0.231 rg 281.00 506.39 Td (-50 <= %R < -20) Tj ET Q
+q 0.60 w 0.886 0.910 0.941 RG 275.00 518.89 m 275.00 500.89 l S Q
+q 0.290 0.871 0.502 rg 426.00 505.89 8.00 8.00 re f Q
+q BT /F1 8.2 Tf 0.118 0.161 0.231 rg 438.00 506.39 Td (Green) Tj ET Q
+q 0.60 w 0.886 0.910 0.941 RG 420.00 518.89 m 420.00 500.89 l S Q
+q 0.60 w 1.000 1.000 1.000 rg 0.886 0.910 0.941 RG 40.00 482.89 515.28 18.00 re B Q
+q BT /F2 8.2 Tf 0.118 0.161 0.231 rg 46.00 488.39 Td (Bearish Mid) Tj ET Q
+q BT /F1 8.2 Tf 0.118 0.161 0.231 rg 151.00 488.39 Td (30 < RSI < 50) Tj ET Q
+q 0.60 w 0.886 0.910 0.941 RG 145.00 500.89 m 145.00 482.89 l S Q
+q BT /F1 8.2 Tf 0.118 0.161 0.231 rg 281.00 488.39 Td (-80 < %R < -50) Tj ET Q
+q 0.60 w 0.886 0.910 0.941 RG 275.00 500.89 m 275.00 482.89 l S Q
+q 0.973 0.443 0.443 rg 426.00 487.89 8.00 8.00 re f Q
+q BT /F1 8.2 Tf 0.118 0.161 0.231 rg 438.00 488.39 Td (Red) Tj ET Q
+q 0.60 w 0.886 0.910 0.941 RG 420.00 500.89 m 420.00 482.89 l S Q
+q 0.60 w 1.000 1.000 1.000 rg 0.886 0.910 0.941 RG 40.00 464.89 515.28 18.00 re B Q
+q BT /F2 8.2 Tf 0.118 0.161 0.231 rg 46.00 470.39 Td (Oversold) Tj ET Q
+q BT /F1 8.2 Tf 0.118 0.161 0.231 rg 151.00 470.39 Td (RSI <= 30) Tj ET Q
+q 0.60 w 0.886 0.910 0.941 RG 145.00 482.89 m 145.00 464.89 l S Q
+q BT /F1 8.2 Tf 0.118 0.161 0.231 rg 281.00 470.39 Td (%R <= -80) Tj ET Q
+q 0.60 w 0.886 0.910 0.941 RG 275.00 482.89 m 275.00 464.89 l S Q
+q 0.863 0.149 0.149 rg 426.00 469.89 8.00 8.00 re f Q
+q BT /F1 8.2 Tf 0.118 0.161 0.231 rg 438.00 470.39 Td (Deep Crimson / Red) Tj ET Q
+q 0.60 w 0.886 0.910 0.941 RG 420.00 482.89 m 420.00 464.89 l S Q
+q BT /F2 10.5 Tf 0.118 0.161 0.231 rg 40.00 442.89 Td (2.7 Manual RSI & Williams %R Entry, Signal Generation & Sound Alert) Tj ET Q
+q BT /F2 9.3 Tf 0.145 0.388 0.922 rg 43.00 425.59 Td (*) Tj ET Q
+q BT /F2 9.3 Tf 0.059 0.090 0.165 rg 53.00 425.59 Td (Manual Rule & Value Inputs:) Tj ET Q
+q BT /F1 9.3 Tf 0.118 0.161 0.231 rg 195.11 425.59 Td (Enter custom thresholds or ranges for RSI \(0..100\) and Williams %R \(-100..0\),) Tj ET Q
+q BT /F1 9.3 Tf 0.118 0.161 0.231 rg 53.00 412.57 Td (combine with AND / OR + optional timeframe confluence, AND optionally type manual RSI & W%R values directly to) Tj ET Q
+q BT /F1 9.3 Tf 0.118 0.161 0.231 rg 53.00 399.55 Td (test or override live bar readings.) Tj ET Q
+q BT /F2 9.3 Tf 0.145 0.388 0.922 rg 43.00 384.53 Td (*) Tj ET Q
+q BT /F2 9.3 Tf 0.059 0.090 0.165 rg 53.00 384.53 Td (Signal Evaluation:) Tj ET Q
+q BT /F1 9.3 Tf 0.118 0.161 0.231 rg 149.07 384.53 Td (Signal = Eval\(RSI, Rule_RSI\) [AND / OR] Eval\(W%R, Rule_W%R\). When TRUE, activates a) Tj ET Q
+q BT /F1 9.3 Tf 0.118 0.161 0.231 rg 53.00 371.51 Td (highlighted SIGNAL TRIGGERED banner, appends to Signals Log, and reports 5-year historical match count &) Tj ET Q
+q BT /F1 9.3 Tf 0.118 0.161 0.231 rg 53.00 358.49 Td (percentage.) Tj ET Q
+q BT /F2 9.3 Tf 0.145 0.388 0.922 rg 43.00 343.47 Td (*) Tj ET Q
+q BT /F2 9.3 Tf 0.059 0.090 0.165 rg 53.00 343.47 Td (Web Audio Sound Alert:) Tj ET Q
+q BT /F1 9.3 Tf 0.118 0.161 0.231 rg 169.53 343.47 Td (Synthesizes a rising two-tone chime \(Bullish\) or descending tone \(Bearish\) via Web) Tj ET Q
+q BT /F1 9.3 Tf 0.118 0.161 0.231 rg 53.00 330.45 Td (Audio API AudioContext whenever the condition is met, with Mute, Volume, Cooldown, and Test Sound controls.) Tj ET Q
+q 0.5 w 0.886 0.910 0.941 RG 40 26 m 555.28 26 l S Q
+q BT /F1 8 Tf 0.278 0.333 0.412 rg 40 15 Td (NIFTY 5Y Multi-Timeframe Color-Coded Dashboard - Implementation Plan) Tj ET Q
+q BT /F1 8 Tf 0.278 0.333 0.412 rg 500.28 15 Td (Page 2 of 4) Tj ET Q
+endstream
+endobj
+9 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /Font << /F1 3 0 R /F2 4 0 R /F3 5 0 R >> >> /Contents 8 0 R >>
+endobj
+10 0 obj
+<< /Length 17059 >>
+stream
+q BT /F2 12.5 Tf 0.059 0.090 0.165 rg 40.00 781.89 Td (3. Dashboard UI Visual Design \(Clean 4-Row Core Grid\)) Tj ET Q
+q 1.50 w 0.886 0.910 0.941 RG 40.00 776.89 m 555.28 776.89 l S Q
+q 1.00 w 0.043 0.067 0.125 rg 0.200 0.255 0.333 RG 40.00 409.89 515.28 358.00 re B Q
+q 0.70 w 0.067 0.094 0.153 rg 0.200 0.255 0.333 RG 50.00 733.89 495.28 24.00 re B Q
+q BT /F2 8.5 Tf 1.000 1.000 1.000 rg 58.00 742.89 Td (NIFTY 5Y MULTI-TIMEFRAME DASHBOARD) Tj ET Q
+q BT /F1 7.2 Tf 0.580 0.639 0.722 rg 255.00 742.89 Td (NSE 09:15-15:30 IST) Tj ET Q
+q 0.60 w 0.118 0.161 0.231 rg 0.200 0.255 0.333 RG 362.00 737.89 54.00 16.00 re B Q
+q BT /F2 7.0 Tf 0.886 0.910 0.941 rg 371.50 742.89 Td (Upload CSV) Tj ET Q
+q 0.60 w 0.118 0.161 0.231 rg 0.200 0.255 0.333 RG 421.00 737.89 56.00 16.00 re B Q
+q BT /F2 7.0 Tf 0.886 0.910 0.941 rg 433.25 742.89 Td (5Y Sample) Tj ET Q
+q 0.80 w 0.078 0.325 0.176 rg 0.086 0.639 0.290 RG 482.00 737.89 72.00 16.00 re B Q
+q BT /F2 7.0 Tf 0.733 0.969 0.816 rg 495.25 742.89 Td (Excel \(.xlsx\)) Tj ET Q
+q 0.70 w 0.067 0.094 0.153 rg 0.200 0.255 0.333 RG 50.00 708.89 495.28 20.00 re B Q
+q BT /F2 7.3 Tf 0.886 0.910 0.941 rg 58.00 715.89 Td (Replay: |<  <  [Play]  >  >|) Tj ET Q
+q 0.118 0.161 0.231 rg 175.00 716.39 240.00 4.00 re f Q
+q 0.220 0.741 0.973 rg 175.00 716.39 150.00 4.00 re f Q
+q 1.000 1.000 1.000 rg 322.00 713.89 9.00 9.00 re f Q
+q BT /F2 7.3 Tf 0.886 0.910 0.941 rg 428.00 715.89 Td (2024-07-18 11:25 IST | Forming) Tj ET Q
+q 2.20 w 0.071 0.188 0.133 rg 0.086 0.639 0.290 RG 50.00 660.89 296.00 42.00 re B Q
+q 1.10 w 0.078 0.325 0.176 rg 0.290 0.871 0.502 RG 56.00 666.89 89.00 30.00 re B Q
+q BT /F2 13.0 Tf 1.000 1.000 1.000 rg 97.25 677.89 Td (5) Tj ET Q
+q 1.10 w 0.078 0.325 0.176 rg 0.290 0.871 0.502 RG 151.00 666.89 89.00 30.00 re B Q
+q BT /F2 13.0 Tf 1.000 1.000 1.000 rg 189.00 677.89 Td (15) Tj ET Q
+q 1.10 w 0.078 0.325 0.176 rg 0.290 0.871 0.502 RG 246.00 666.89 89.00 30.00 re B Q
+q BT /F2 13.0 Tf 1.000 1.000 1.000 rg 284.00 677.89 Td (30) Tj ET Q
+q 2.20 w 0.216 0.078 0.110 rg 0.863 0.149 0.149 RG 354.00 660.89 191.00 42.00 re B Q
+q 1.10 w 0.498 0.114 0.114 rg 0.973 0.443 0.443 RG 360.00 666.89 86.00 30.00 re B Q
+q BT /F2 13.0 Tf 1.000 1.000 1.000 rg 393.25 677.89 Td (1hr) Tj ET Q
+q 1.10 w 0.498 0.114 0.114 rg 0.973 0.443 0.443 RG 451.00 666.89 86.00 30.00 re B Q
+q BT /F2 13.0 Tf 1.000 1.000 1.000 rg 487.50 677.89 Td (1d) Tj ET Q
+q 0.70 w 0.067 0.094 0.153 rg 0.200 0.255 0.333 RG 56.00 612.89 89.00 42.00 re B Q
+q 1.10 w 0.290 0.871 0.502 RG 71.50 649.89 m 71.50 618.89 l S Q
+q 0.290 0.871 0.502 rg 68.00 631.89 7.00 13.00 re f Q
+q 1.10 w 0.973 0.443 0.443 RG 86.50 649.89 m 86.50 618.89 l S Q
+q 0.973 0.443 0.443 rg 83.00 623.89 7.00 13.00 re f Q
+q 1.10 w 0.290 0.871 0.502 RG 101.50 649.89 m 101.50 618.89 l S Q
+q 0.290 0.871 0.502 rg 98.00 631.89 7.00 13.00 re f Q
+q 1.10 w 0.290 0.871 0.502 RG 116.50 649.89 m 116.50 618.89 l S Q
+q 0.290 0.871 0.502 rg 113.00 628.89 7.00 13.00 re f Q
+q 1.10 w 0.290 0.871 0.502 RG 131.50 649.89 m 131.50 618.89 l S Q
+q 0.290 0.871 0.502 rg 128.00 631.89 7.00 13.00 re f Q
+q 0.70 w 0.067 0.094 0.153 rg 0.200 0.255 0.333 RG 151.00 612.89 89.00 42.00 re B Q
+q 1.10 w 0.973 0.443 0.443 RG 166.50 649.89 m 166.50 618.89 l S Q
+q 0.973 0.443 0.443 rg 163.00 626.89 7.00 13.00 re f Q
+q 1.10 w 0.973 0.443 0.443 RG 181.50 649.89 m 181.50 618.89 l S Q
+q 0.973 0.443 0.443 rg 178.00 623.89 7.00 13.00 re f Q
+q 1.10 w 0.290 0.871 0.502 RG 196.50 649.89 m 196.50 618.89 l S Q
+q 0.290 0.871 0.502 rg 193.00 631.89 7.00 13.00 re f Q
+q 1.10 w 0.290 0.871 0.502 RG 211.50 649.89 m 211.50 618.89 l S Q
+q 0.290 0.871 0.502 rg 208.00 628.89 7.00 13.00 re f Q
+q 1.10 w 0.290 0.871 0.502 RG 226.50 649.89 m 226.50 618.89 l S Q
+q 0.290 0.871 0.502 rg 223.00 631.89 7.00 13.00 re f Q
+q 0.70 w 0.067 0.094 0.153 rg 0.200 0.255 0.333 RG 246.00 612.89 89.00 42.00 re B Q
+q 1.10 w 0.290 0.871 0.502 RG 261.50 649.89 m 261.50 618.89 l S Q
+q 0.290 0.871 0.502 rg 258.00 631.89 7.00 13.00 re f Q
+q 1.10 w 0.290 0.871 0.502 RG 276.50 649.89 m 276.50 618.89 l S Q
+q 0.290 0.871 0.502 rg 273.00 628.89 7.00 13.00 re f Q
+q 1.10 w 0.973 0.443 0.443 RG 291.50 649.89 m 291.50 618.89 l S Q
+q 0.973 0.443 0.443 rg 288.00 626.89 7.00 13.00 re f Q
+q 1.10 w 0.290 0.871 0.502 RG 306.50 649.89 m 306.50 618.89 l S Q
+q 0.290 0.871 0.502 rg 303.00 628.89 7.00 13.00 re f Q
+q 1.10 w 0.290 0.871 0.502 RG 321.50 649.89 m 321.50 618.89 l S Q
+q 0.290 0.871 0.502 rg 318.00 631.89 7.00 13.00 re f Q
+q 0.70 w 0.067 0.094 0.153 rg 0.200 0.255 0.333 RG 360.00 612.89 86.00 42.00 re B Q
+q 1.10 w 0.290 0.871 0.502 RG 375.50 649.89 m 375.50 618.89 l S Q
+q 0.290 0.871 0.502 rg 372.00 631.89 7.00 13.00 re f Q
+q 1.10 w 0.290 0.871 0.502 RG 390.50 649.89 m 390.50 618.89 l S Q
+q 0.290 0.871 0.502 rg 387.00 628.89 7.00 13.00 re f Q
+q 1.10 w 0.973 0.443 0.443 RG 405.50 649.89 m 405.50 618.89 l S Q
+q 0.973 0.443 0.443 rg 402.00 626.89 7.00 13.00 re f Q
+q 1.10 w 0.973 0.443 0.443 RG 420.50 649.89 m 420.50 618.89 l S Q
+q 0.973 0.443 0.443 rg 417.00 623.89 7.00 13.00 re f Q
+q 1.10 w 0.973 0.443 0.443 RG 435.50 649.89 m 435.50 618.89 l S Q
+q 0.973 0.443 0.443 rg 432.00 626.89 7.00 13.00 re f Q
+q 0.70 w 0.067 0.094 0.153 rg 0.200 0.255 0.333 RG 451.00 612.89 86.00 42.00 re B Q
+q 1.10 w 0.973 0.443 0.443 RG 466.50 649.89 m 466.50 618.89 l S Q
+q 0.973 0.443 0.443 rg 463.00 626.89 7.00 13.00 re f Q
+q 1.10 w 0.290 0.871 0.502 RG 481.50 649.89 m 481.50 618.89 l S Q
+q 0.290 0.871 0.502 rg 478.00 628.89 7.00 13.00 re f Q
+q 1.10 w 0.973 0.443 0.443 RG 496.50 649.89 m 496.50 618.89 l S Q
+q 0.973 0.443 0.443 rg 493.00 626.89 7.00 13.00 re f Q
+q 1.10 w 0.973 0.443 0.443 RG 511.50 649.89 m 511.50 618.89 l S Q
+q 0.973 0.443 0.443 rg 508.00 623.89 7.00 13.00 re f Q
+q 1.10 w 0.973 0.443 0.443 RG 526.50 649.89 m 526.50 618.89 l S Q
+q 0.973 0.443 0.443 rg 523.00 626.89 7.00 13.00 re f Q
+q 1.00 w 0.078 0.325 0.176 rg 0.290 0.871 0.502 RG 56.00 588.89 89.00 19.00 re B Q
+q BT /F2 9.5 Tf 1.000 1.000 1.000 rg 91.00 594.89 Td (62.4) Tj ET Q
+q 1.00 w 0.078 0.325 0.176 rg 0.290 0.871 0.502 RG 151.00 588.89 89.00 19.00 re B Q
+q BT /F2 9.5 Tf 1.000 1.000 1.000 rg 186.00 594.89 Td (58.1) Tj ET Q
+q BT /F1 7.0 Tf 0.580 0.639 0.722 rg 248.00 595.39 Td (<- Row 3: RSI for 5m & 15m \(Number & Color Only\)) Tj ET Q
+q 1.00 w 0.078 0.325 0.176 rg 0.290 0.871 0.502 RG 56.00 565.89 89.00 19.00 re B Q
+q BT /F2 9.5 Tf 1.000 1.000 1.000 rg 88.63 571.89 Td (-28.5) Tj ET Q
+q 1.00 w 0.498 0.114 0.114 rg 0.973 0.443 0.443 RG 151.00 565.89 89.00 19.00 re B Q
+q BT /F2 9.5 Tf 1.000 1.000 1.000 rg 183.63 571.89 Td (-64.2) Tj ET Q
+q BT /F1 7.0 Tf 0.580 0.639 0.722 rg 248.00 572.39 Td (<- Row 4: Williams %R for 5m & 15m \(Number & Color Only\)) Tj ET Q
+q 1.20 w 0.067 0.094 0.153 rg 0.086 0.639 0.290 RG 50.00 514.89 495.28 44.00 re B Q
+q BT /F2 7.2 Tf 0.886 0.910 0.941 rg 58.00 545.89 Td (MANUAL RULE:  RSI [>= 60]  AND  W%R [>= -30]   |   Manual Input: RSI=64.0  W%R=-25.0   |   Sound: [ON] [Test]) Tj ET Q
+q 0.70 w 0.071 0.188 0.133 rg 0.290 0.871 0.502 RG 58.00 520.89 479.28 17.00 re B Q
+q BT /F2 7.0 Tf 0.733 0.969 0.816 rg 65.00 526.39 Td (SIGNAL TRIGGERED: BULLISH MET \(RSI 64 >= 60 & W%R -25 >= -30\) - Chime Played) Tj ET Q
+q BT /F2 7.0 Tf 0.290 0.871 0.502 rg 432.00 526.39 Td (5Y Matches: 14,210 \(15.16%\)) Tj ET Q
+q 0.80 w 0.067 0.094 0.153 rg 0.200 0.255 0.333 RG 50.00 418.89 243.64 90.00 re B Q
+q BT /F2 7.6 Tf 1.000 1.000 1.000 rg 58.00 495.89 Td (RSI \(14\) - 5Y Count & %) Tj ET Q
+q BT /F2 7.3 Tf 0.290 0.871 0.502 rg 205.64 495.89 Td (Now: 62.4 \(GREEN\)) Tj ET Q
+q 0.086 0.639 0.290 rg 58.00 479.89 27.32 9.00 re f Q
+q 0.290 0.871 0.502 rg 85.32 479.89 93.33 9.00 re f Q
+q 0.973 0.443 0.443 rg 178.65 479.89 81.95 9.00 re f Q
+q 0.863 0.149 0.149 rg 260.60 479.89 25.04 9.00 re f Q
+q BT /F1 7.0 Tf 0.886 0.910 0.941 rg 60.00 466.89 Td (>= 70 \(Overbought\)) Tj ET Q
+q BT /F3 7.0 Tf 0.886 0.910 0.941 rg 175.00 466.89 Td (11,240) Tj ET Q
+q BT /F2 7.0 Tf 0.290 0.871 0.502 rg 228.00 466.89 Td (12.0%) Tj ET Q
+q BT /F1 7.0 Tf 0.886 0.910 0.941 rg 60.00 454.69 Td (50 - 70 \(Bullish\)) Tj ET Q
+q BT /F3 7.0 Tf 0.886 0.910 0.941 rg 175.00 454.69 Td (38,430) Tj ET Q
+q BT /F2 7.0 Tf 0.733 0.969 0.816 rg 228.00 454.69 Td (41.0%) Tj ET Q
+q BT /F1 7.0 Tf 0.886 0.910 0.941 rg 60.00 442.49 Td (30 - 50 \(Bearish\)) Tj ET Q
+q BT /F3 7.0 Tf 0.886 0.910 0.941 rg 175.00 442.49 Td (33,750) Tj ET Q
+q BT /F2 7.0 Tf 0.996 0.792 0.792 rg 228.00 442.49 Td (36.0%) Tj ET Q
+q BT /F1 7.0 Tf 0.886 0.910 0.941 rg 60.00 430.29 Td (<= 30 \(Oversold\)) Tj ET Q
+q BT /F3 7.0 Tf 0.886 0.910 0.941 rg 175.00 430.29 Td (10,310) Tj ET Q
+q BT /F2 7.0 Tf 0.973 0.443 0.443 rg 228.00 430.29 Td (11.0%) Tj ET Q
+q 0.80 w 0.067 0.094 0.153 rg 0.200 0.255 0.333 RG 301.64 418.89 243.64 90.00 re B Q
+q BT /F2 7.6 Tf 1.000 1.000 1.000 rg 309.64 495.89 Td (Williams %R \(14\) - 5Y Count & %) Tj ET Q
+q BT /F2 7.3 Tf 0.290 0.871 0.502 rg 457.28 495.89 Td (Now: -28.5 \(GREEN\)) Tj ET Q
+q 0.086 0.639 0.290 rg 309.64 479.89 40.98 9.00 re f Q
+q 0.290 0.871 0.502 rg 350.62 479.89 77.40 9.00 re f Q
+q 0.973 0.443 0.443 rg 428.01 479.89 72.84 9.00 re f Q
+q 0.863 0.149 0.149 rg 500.86 479.89 36.42 9.00 re f Q
+q BT /F1 7.0 Tf 0.886 0.910 0.941 rg 311.64 466.89 Td (>= -20 \(Overbought\)) Tj ET Q
+q BT /F3 7.0 Tf 0.886 0.910 0.941 rg 426.64 466.89 Td (16,870) Tj ET Q
+q BT /F2 7.0 Tf 0.290 0.871 0.502 rg 479.64 466.89 Td (18.0%) Tj ET Q
+q BT /F1 7.0 Tf 0.886 0.910 0.941 rg 311.64 454.69 Td (-50..-20 \(Bullish\)) Tj ET Q
+q BT /F3 7.0 Tf 0.886 0.910 0.941 rg 426.64 454.69 Td (31,870) Tj ET Q
+q BT /F2 7.0 Tf 0.733 0.969 0.816 rg 479.64 454.69 Td (34.0%) Tj ET Q
+q BT /F1 7.0 Tf 0.886 0.910 0.941 rg 311.64 442.49 Td (-80..-50 \(Bearish\)) Tj ET Q
+q BT /F3 7.0 Tf 0.886 0.910 0.941 rg 426.64 442.49 Td (29,990) Tj ET Q
+q BT /F2 7.0 Tf 0.996 0.792 0.792 rg 479.64 442.49 Td (32.0%) Tj ET Q
+q BT /F1 7.0 Tf 0.886 0.910 0.941 rg 311.64 430.29 Td (<= -80 \(Oversold\)) Tj ET Q
+q BT /F3 7.0 Tf 0.886 0.910 0.941 rg 426.64 430.29 Td (14,990) Tj ET Q
+q BT /F2 7.0 Tf 0.973 0.443 0.443 rg 479.64 430.29 Td (16.0%) Tj ET Q
+q BT /F2 12.5 Tf 0.059 0.090 0.165 rg 40.00 377.89 Td (4. Excel \(.xlsx\) Export Design \(Exact 4-Row Sheet Layout\)) Tj ET Q
+q 1.50 w 0.886 0.910 0.941 RG 40.00 372.89 m 555.28 372.89 l S Q
+q BT /F2 9.3 Tf 0.145 0.388 0.922 rg 43.00 354.59 Td (*) Tj ET Q
+q BT /F2 9.3 Tf 0.059 0.090 0.165 rg 53.00 354.59 Td (Row 1 \(Boxes\):) Tj ET Q
+q BT /F1 9.3 Tf 0.118 0.161 0.231 rg 128.61 354.59 Td (Only the timeframe number \(5, 15, 30, 1hr, 1d\) inside Green/Red cells, with thick outer border) Tj ET Q
+q BT /F1 9.3 Tf 0.118 0.161 0.231 rg 53.00 341.57 Td (around consecutive matching colors.) Tj ET Q
+q BT /F2 9.3 Tf 0.145 0.388 0.922 rg 43.00 326.55 Td (*) Tj ET Q
+q BT /F2 9.3 Tf 0.059 0.090 0.165 rg 53.00 326.55 Td (Row 2 \(Image Only\):) Tj ET Q
+q BT /F1 9.3 Tf 0.118 0.161 0.231 rg 154.19 326.55 Td (Embedded 5-candle PNG image per column using ExcelJS workbook.addImage\(\) - nothing else in) Tj ET Q
+q BT /F1 9.3 Tf 0.118 0.161 0.231 rg 53.00 313.53 Td (Row 2.) Tj ET Q
+q BT /F2 9.3 Tf 0.145 0.388 0.922 rg 43.00 298.51 Td (*) Tj ET Q
+q BT /F2 9.3 Tf 0.059 0.090 0.165 rg 53.00 298.51 Td (Row 3 & Row 4 \(5m & 15m\):) Tj ET Q
+q BT /F1 9.3 Tf 0.118 0.161 0.231 rg 184.88 298.51 Td (Below the 5-candle image, Row 3 = RSI number & color only; Row 4 = Williams %R) Tj ET Q
+q BT /F1 9.3 Tf 0.118 0.161 0.231 rg 53.00 285.49 Td (number & color only.) Tj ET Q
+q 0.80 w 0.973 0.980 0.988 rg 0.886 0.910 0.941 RG 40.00 161.77 515.28 118.00 re B Q
+q BT /F2 8.0 Tf 0.118 0.161 0.231 rg 50.00 266.77 Td (Excel Worksheet Preview \(Dashboard_4Row_View\): 4 Rows Total) Tj ET Q
+q 2.00 w 0.733 0.969 0.816 rg 0.086 0.639 0.290 RG 50.00 237.77 186.00 22.00 re B Q
+q 0.60 w 0.086 0.639 0.290 RG 52.00 239.77 60.00 18.00 re S Q
+q BT /F2 9.0 Tf 0.078 0.325 0.176 rg 79.75 245.77 Td (5) Tj ET Q
+q 0.60 w 0.086 0.639 0.290 RG 113.00 239.77 60.00 18.00 re S Q
+q BT /F2 9.0 Tf 0.078 0.325 0.176 rg 138.50 245.77 Td (15) Tj ET Q
+q 0.60 w 0.086 0.639 0.290 RG 174.00 239.77 60.00 18.00 re S Q
+q BT /F2 9.0 Tf 0.078 0.325 0.176 rg 199.50 245.77 Td (30) Tj ET Q
+q 2.00 w 0.996 0.792 0.792 rg 0.863 0.149 0.149 RG 239.00 237.77 125.00 22.00 re B Q
+q 0.60 w 0.863 0.149 0.149 RG 241.00 239.77 60.00 18.00 re S Q
+q BT /F2 9.0 Tf 0.498 0.114 0.114 rg 264.25 245.77 Td (1hr) Tj ET Q
+q 0.60 w 0.863 0.149 0.149 RG 302.00 239.77 60.00 18.00 re S Q
+q BT /F2 9.0 Tf 0.498 0.114 0.114 rg 327.50 245.77 Td (1d) Tj ET Q
+q BT /F1 7.2 Tf 0.278 0.333 0.412 rg 372.00 245.77 Td (Row 1: Number only in Green/Red box) Tj ET Q
+q 0.70 w 1.000 1.000 1.000 rg 0.886 0.910 0.941 RG 52.00 209.77 60.00 26.00 re B Q
+q 0.90 w 0.086 0.639 0.290 RG 62.50 232.77 m 62.50 212.77 l S Q
+q 0.086 0.639 0.290 rg 60.00 220.77 5.00 8.00 re f Q
+q 0.90 w 0.863 0.149 0.149 RG 72.00 232.77 m 72.00 212.77 l S Q
+q 0.863 0.149 0.149 rg 69.50 217.77 5.00 8.00 re f Q
+q 0.90 w 0.086 0.639 0.290 RG 81.50 232.77 m 81.50 212.77 l S Q
+q 0.086 0.639 0.290 rg 79.00 220.77 5.00 8.00 re f Q
+q 0.90 w 0.863 0.149 0.149 RG 91.00 232.77 m 91.00 212.77 l S Q
+q 0.863 0.149 0.149 rg 88.50 217.77 5.00 8.00 re f Q
+q 0.90 w 0.086 0.639 0.290 RG 100.50 232.77 m 100.50 212.77 l S Q
+q 0.086 0.639 0.290 rg 98.00 220.77 5.00 8.00 re f Q
+q 0.70 w 1.000 1.000 1.000 rg 0.886 0.910 0.941 RG 113.00 209.77 60.00 26.00 re B Q
+q 0.90 w 0.863 0.149 0.149 RG 123.50 232.77 m 123.50 212.77 l S Q
+q 0.863 0.149 0.149 rg 121.00 220.77 5.00 8.00 re f Q
+q 0.90 w 0.086 0.639 0.290 RG 133.00 232.77 m 133.00 212.77 l S Q
+q 0.086 0.639 0.290 rg 130.50 217.77 5.00 8.00 re f Q
+q 0.90 w 0.863 0.149 0.149 RG 142.50 232.77 m 142.50 212.77 l S Q
+q 0.863 0.149 0.149 rg 140.00 220.77 5.00 8.00 re f Q
+q 0.90 w 0.086 0.639 0.290 RG 152.00 232.77 m 152.00 212.77 l S Q
+q 0.086 0.639 0.290 rg 149.50 217.77 5.00 8.00 re f Q
+q 0.90 w 0.863 0.149 0.149 RG 161.50 232.77 m 161.50 212.77 l S Q
+q 0.863 0.149 0.149 rg 159.00 220.77 5.00 8.00 re f Q
+q 0.70 w 1.000 1.000 1.000 rg 0.886 0.910 0.941 RG 174.00 209.77 60.00 26.00 re B Q
+q 0.90 w 0.086 0.639 0.290 RG 184.50 232.77 m 184.50 212.77 l S Q
+q 0.086 0.639 0.290 rg 182.00 220.77 5.00 8.00 re f Q
+q 0.90 w 0.863 0.149 0.149 RG 194.00 232.77 m 194.00 212.77 l S Q
+q 0.863 0.149 0.149 rg 191.50 217.77 5.00 8.00 re f Q
+q 0.90 w 0.086 0.639 0.290 RG 203.50 232.77 m 203.50 212.77 l S Q
+q 0.086 0.639 0.290 rg 201.00 220.77 5.00 8.00 re f Q
+q 0.90 w 0.863 0.149 0.149 RG 213.00 232.77 m 213.00 212.77 l S Q
+q 0.863 0.149 0.149 rg 210.50 217.77 5.00 8.00 re f Q
+q 0.90 w 0.086 0.639 0.290 RG 222.50 232.77 m 222.50 212.77 l S Q
+q 0.086 0.639 0.290 rg 220.00 220.77 5.00 8.00 re f Q
+q 0.70 w 1.000 1.000 1.000 rg 0.886 0.910 0.941 RG 241.00 209.77 60.00 26.00 re B Q
+q 0.90 w 0.863 0.149 0.149 RG 251.50 232.77 m 251.50 212.77 l S Q
+q 0.863 0.149 0.149 rg 249.00 220.77 5.00 8.00 re f Q
+q 0.90 w 0.086 0.639 0.290 RG 261.00 232.77 m 261.00 212.77 l S Q
+q 0.086 0.639 0.290 rg 258.50 217.77 5.00 8.00 re f Q
+q 0.90 w 0.863 0.149 0.149 RG 270.50 232.77 m 270.50 212.77 l S Q
+q 0.863 0.149 0.149 rg 268.00 220.77 5.00 8.00 re f Q
+q 0.90 w 0.086 0.639 0.290 RG 280.00 232.77 m 280.00 212.77 l S Q
+q 0.086 0.639 0.290 rg 277.50 217.77 5.00 8.00 re f Q
+q 0.90 w 0.863 0.149 0.149 RG 289.50 232.77 m 289.50 212.77 l S Q
+q 0.863 0.149 0.149 rg 287.00 220.77 5.00 8.00 re f Q
+q 0.70 w 1.000 1.000 1.000 rg 0.886 0.910 0.941 RG 302.00 209.77 60.00 26.00 re B Q
+q 0.90 w 0.086 0.639 0.290 RG 312.50 232.77 m 312.50 212.77 l S Q
+q 0.086 0.639 0.290 rg 310.00 220.77 5.00 8.00 re f Q
+q 0.90 w 0.863 0.149 0.149 RG 322.00 232.77 m 322.00 212.77 l S Q
+q 0.863 0.149 0.149 rg 319.50 217.77 5.00 8.00 re f Q
+q 0.90 w 0.086 0.639 0.290 RG 331.50 232.77 m 331.50 212.77 l S Q
+q 0.086 0.639 0.290 rg 329.00 220.77 5.00 8.00 re f Q
+q 0.90 w 0.863 0.149 0.149 RG 341.00 232.77 m 341.00 212.77 l S Q
+q 0.863 0.149 0.149 rg 338.50 217.77 5.00 8.00 re f Q
+q 0.90 w 0.086 0.639 0.290 RG 350.50 232.77 m 350.50 212.77 l S Q
+q 0.086 0.639 0.290 rg 348.00 220.77 5.00 8.00 re f Q
+q BT /F1 7.2 Tf 0.278 0.333 0.412 rg 372.00 219.77 Td (Row 2: 5-Candle PNG image only) Tj ET Q
+q 0.90 w 0.733 0.969 0.816 rg 0.086 0.639 0.290 RG 52.00 189.77 60.00 18.00 re B Q
+q BT /F2 8.0 Tf 0.078 0.325 0.176 rg 74.00 195.77 Td (62.4) Tj ET Q
+q 0.90 w 0.733 0.969 0.816 rg 0.086 0.639 0.290 RG 113.00 189.77 60.00 18.00 re B Q
+q BT /F2 8.0 Tf 0.078 0.325 0.176 rg 135.00 195.77 Td (58.1) Tj ET Q
+q BT /F1 7.2 Tf 0.278 0.333 0.412 rg 372.00 195.77 Td (Row 3: RSI number & color only \(5m, 15m\)) Tj ET Q
+q 0.90 w 0.733 0.969 0.816 rg 0.086 0.639 0.290 RG 52.00 169.77 60.00 18.00 re B Q
+q BT /F2 8.0 Tf 0.078 0.325 0.176 rg 72.00 175.77 Td (-28.5) Tj ET Q
+q 0.90 w 0.996 0.792 0.792 rg 0.863 0.149 0.149 RG 113.00 169.77 60.00 18.00 re B Q
+q BT /F2 8.0 Tf 0.498 0.114 0.114 rg 133.00 175.77 Td (-64.2) Tj ET Q
+q BT /F1 7.2 Tf 0.278 0.333 0.412 rg 372.00 175.77 Td (Row 4: W%R number & color only \(5m, 15m\)) Tj ET Q
+q 0.5 w 0.886 0.910 0.941 RG 40 26 m 555.28 26 l S Q
+q BT /F1 8 Tf 0.278 0.333 0.412 rg 40 15 Td (NIFTY 5Y Multi-Timeframe Color-Coded Dashboard - Implementation Plan) Tj ET Q
+q BT /F1 8 Tf 0.278 0.333 0.412 rg 500.28 15 Td (Page 3 of 4) Tj ET Q
+endstream
+endobj
+11 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /Font << /F1 3 0 R /F2 4 0 R /F3 5 0 R >> >> /Contents 10 0 R >>
+endobj
+12 0 obj
+<< /Length 5435 >>
+stream
+q BT /F2 12.5 Tf 0.059 0.090 0.165 rg 40.00 781.89 Td (5. Excel Workbook Sheets, Verification & Open Decisions) Tj ET Q
+q 1.50 w 0.886 0.910 0.941 RG 40.00 776.89 m 555.28 776.89 l S Q
+q 0.80 w 0.945 0.961 0.976 rg 0.886 0.910 0.941 RG 40.00 749.89 515.28 18.00 re B Q
+q BT /F2 8.5 Tf 0.118 0.161 0.231 rg 46.00 755.39 Td (Worksheet) Tj ET Q
+q BT /F2 8.5 Tf 0.118 0.161 0.231 rg 158.00 755.39 Td (Included Data & Columns) Tj ET Q
+q 0.60 w 0.886 0.910 0.941 RG 152.00 767.89 m 152.00 749.89 l S Q
+q BT /F2 8.5 Tf 0.118 0.161 0.231 rg 394.00 755.39 Td (Excel Styling & Formatting) Tj ET Q
+q 0.60 w 0.886 0.910 0.941 RG 388.00 767.89 m 388.00 749.89 l S Q
+q 0.60 w 1.000 1.000 1.000 rg 0.886 0.910 0.941 RG 40.00 731.89 515.28 18.00 re B Q
+q BT /F2 8.2 Tf 0.118 0.161 0.231 rg 46.00 737.39 Td (Dashboard_4Row_View) Tj ET Q
+q BT /F1 8.2 Tf 0.118 0.161 0.231 rg 158.00 737.39 Td (4 rows: Number boxes, 5-candle PNGs, 5m/15m RSI & W%R) Tj ET Q
+q 0.60 w 0.886 0.910 0.941 RG 152.00 749.89 m 152.00 731.89 l S Q
+q BT /F1 8.2 Tf 0.118 0.161 0.231 rg 394.00 737.39 Td (Green/Red fills, thick outer borders, PNGs) Tj ET Q
+q 0.60 w 0.886 0.910 0.941 RG 388.00 749.89 m 388.00 731.89 l S Q
+q 0.60 w 1.000 1.000 1.000 rg 0.886 0.910 0.941 RG 40.00 713.89 515.28 18.00 re B Q
+q BT /F2 8.2 Tf 0.118 0.161 0.231 rg 46.00 719.39 Td (RSI_WR_5Y_Stats) Tj ET Q
+q BT /F1 8.2 Tf 0.118 0.161 0.231 rg 158.00 719.39 Td (Full 5-year RSI & W%R zone counts and percentages \(5m..1d\)) Tj ET Q
+q 0.60 w 0.886 0.910 0.941 RG 152.00 731.89 m 152.00 713.89 l S Q
+q BT /F1 8.2 Tf 0.118 0.161 0.231 rg 394.00 719.39 Td (Color-coded zones, 0.00% & #,##0 formats) Tj ET Q
+q 0.60 w 0.886 0.910 0.941 RG 388.00 731.89 m 388.00 713.89 l S Q
+q 0.60 w 1.000 1.000 1.000 rg 0.886 0.910 0.941 RG 40.00 695.89 515.28 18.00 re B Q
+q BT /F2 8.2 Tf 0.118 0.161 0.231 rg 46.00 701.39 Td (Signals_Log) Tj ET Q
+q BT /F1 8.2 Tf 0.118 0.161 0.231 rg 158.00 701.39 Td (Manual & 5Y signal hits matching RSI & W%R conditions) Tj ET Q
+q 0.60 w 0.886 0.910 0.941 RG 152.00 713.89 m 152.00 695.89 l S Q
+q BT /F1 8.2 Tf 0.118 0.161 0.231 rg 394.00 701.39 Td (Green/Red highlight + match totals) Tj ET Q
+q 0.60 w 0.886 0.910 0.941 RG 388.00 713.89 m 388.00 695.89 l S Q
+q 0.60 w 1.000 1.000 1.000 rg 0.886 0.910 0.941 RG 40.00 677.89 515.28 18.00 re B Q
+q BT /F2 8.2 Tf 0.118 0.161 0.231 rg 46.00 683.39 Td (5m_Data .. 1d_Data) Tj ET Q
+q BT /F1 8.2 Tf 0.118 0.161 0.231 rg 158.00 683.39 Td (OHLCV, Color, Streak Len, 5-Candle Pattern, RSI, W%R) Tj ET Q
+q 0.60 w 0.886 0.910 0.941 RG 152.00 695.89 m 152.00 677.89 l S Q
+q BT /F1 8.2 Tf 0.118 0.161 0.231 rg 394.00 683.39 Td (Full 5Y rows \(~93,750 on 5m_Data\)) Tj ET Q
+q 0.60 w 0.886 0.910 0.941 RG 388.00 695.89 m 388.00 677.89 l S Q
+q BT /F2 10.5 Tf 0.118 0.161 0.231 rg 40.00 655.89 Td (Verification Plan) Tj ET Q
+q BT /F2 9.3 Tf 0.145 0.388 0.922 rg 43.00 638.59 Td (*) Tj ET Q
+q BT /F2 9.3 Tf 0.059 0.090 0.165 rg 53.00 638.59 Td (Unit Tests \(Vitest\):) Tj ET Q
+q BT /F1 9.3 Tf 0.118 0.161 0.231 rg 159.30 638.59 Td (Resampling & NSE session alignment; all 32 \(2^5\) outer-box combinations; 5-candle pattern) Tj ET Q
+q BT /F1 9.3 Tf 0.118 0.161 0.231 rg 53.00 625.57 Td (fixtures; Wilder RSI \(14\) & Williams %R \(14\) accuracy + 100% zone totals; manual signal evaluation & cooldown) Tj ET Q
+q BT /F1 9.3 Tf 0.118 0.161 0.231 rg 53.00 612.55 Td (logic; ExcelJS .xlsx 4-row sheet + embedded PNG images + number-only cells.) Tj ET Q
+q BT /F2 9.3 Tf 0.145 0.388 0.922 rg 43.00 597.53 Td (*) Tj ET Q
+q BT /F2 9.3 Tf 0.059 0.090 0.165 rg 53.00 597.53 Td (Build & Live Browser Verification:) Tj ET Q
+q BT /F1 9.3 Tf 0.118 0.161 0.231 rg 230.91 597.53 Td (Run npm run build, launch Vite dev server, verify the clean 4-row grid,) Tj ET Q
+q BT /F1 9.3 Tf 0.118 0.161 0.231 rg 53.00 584.51 Td (outer bounding boxes, 5m/15m RSI & W%R number+color cells, manual signal sound chime, and .xlsx download.) Tj ET Q
+q BT /F2 10.5 Tf 0.118 0.161 0.231 rg 40.00 564.79 Td (Open Decisions Needed Before Coding) Tj ET Q
+q BT /F2 9.3 Tf 0.145 0.388 0.922 rg 43.00 547.49 Td (*) Tj ET Q
+q BT /F2 9.3 Tf 0.059 0.090 0.165 rg 53.00 547.49 Td (1. NIFTY 5Y Data Source:) Tj ET Q
+q BT /F1 9.3 Tf 0.118 0.161 0.231 rg 179.76 547.49 Td (Will you upload a local CSV/JSON file, or start with CSV upload + built-in 5-year) Tj ET Q
+q BT /F1 9.3 Tf 0.118 0.161 0.231 rg 53.00 534.47 Td (synthetic NIFTY sample dataset?) Tj ET Q
+q BT /F2 9.3 Tf 0.145 0.388 0.922 rg 43.00 519.45 Td (*) Tj ET Q
+q BT /F2 9.3 Tf 0.059 0.090 0.165 rg 53.00 519.45 Td (2. Overbought Color Convention:) Tj ET Q
+q BT /F1 9.3 Tf 0.118 0.161 0.231 rg 215.57 519.45 Td (Color Overbought \(RSI >= 70, W%R >= -20\) as Green \(momentum\) or Red/Amber) Tj ET Q
+q BT /F1 9.3 Tf 0.118 0.161 0.231 rg 53.00 506.43 Td (\(reversal warning\)?) Tj ET Q
+q BT /F2 9.3 Tf 0.145 0.388 0.922 rg 43.00 491.41 Td (*) Tj ET Q
+q BT /F2 9.3 Tf 0.059 0.090 0.165 rg 53.00 491.41 Td (3. Row 3 & Row 4 Scope:) Tj ET Q
+q BT /F1 9.3 Tf 0.118 0.161 0.231 rg 174.65 491.41 Td (Show RSI and Williams %R number+color cells only under 5m & 15m by default \(with an) Tj ET Q
+q BT /F1 9.3 Tf 0.118 0.161 0.231 rg 53.00 478.39 Td (optional toggle to also reveal 30m, 1hr, 1d\)?) Tj ET Q
+q 0.5 w 0.886 0.910 0.941 RG 40 26 m 555.28 26 l S Q
+q BT /F1 8 Tf 0.278 0.333 0.412 rg 40 15 Td (NIFTY 5Y Multi-Timeframe Color-Coded Dashboard - Implementation Plan) Tj ET Q
+q BT /F1 8 Tf 0.278 0.333 0.412 rg 500.28 15 Td (Page 4 of 4) Tj ET Q
+endstream
+endobj
+13 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /Font << /F1 3 0 R /F2 4 0 R /F3 5 0 R >> >> /Contents 12 0 R >>
+endobj
+xref
+0 14
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000135 00000 n 
+0000000205 00000 n 
+0000000280 00000 n 
+0000000348 00000 n 
+0000006889 00000 n 
+0000007041 00000 n 
+0000014106 00000 n 
+0000014258 00000 n 
+0000031371 00000 n 
+0000031525 00000 n 
+0000037013 00000 n 
+trailer
+<< /Size 14 /Root 1 0 R >>
+startxref
+37167
+%%EOF
