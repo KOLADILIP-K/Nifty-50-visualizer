@@ -76,7 +76,10 @@ export function App() {
     typeof window !== "undefined" ? localStorage.getItem("nifty_gs_webhook") ?? "" : ""
   );
   const [gsShareUrl, setGsShareUrl] = useState<string>(() =>
-    typeof window !== "undefined" ? localStorage.getItem("nifty_gs_share") ?? "" : ""
+    typeof window !== "undefined"
+      ? localStorage.getItem("nifty_gs_share") ??
+        "https://docs.google.com/spreadsheets/d/1USQfyW7X8D_OXDoBZLBltFcKUMEkEvyCu3DFt4590sY/edit"
+      : "https://docs.google.com/spreadsheets/d/1USQfyW7X8D_OXDoBZLBltFcKUMEkEvyCu3DFt4590sY/edit"
   );
   const [gsAutoSync, setGsAutoSync] = useState<boolean>(() =>
     typeof window !== "undefined" ? localStorage.getItem("nifty_gs_auto") === "true" : false
