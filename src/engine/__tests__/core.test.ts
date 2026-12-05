@@ -2,6 +2,7 @@ import ExcelJS from "exceljs";
 import { describe, expect, it } from "vitest";
 import { generateSampleNifty5Y, parseNiftyCsvOrJson } from "../dataLoader";
 import { buildExcelWorkbook, buildSignalLogsWorkbook } from "../excelExport";
+import { buildGoogleSheetsPayload } from "../googleSheetsSync";
 import { getBarColor, groupConsecutiveBoxes } from "../grouping";
 import {
   computeRsi,
@@ -268,5 +269,40 @@ describe("Manual Signal Rule Evaluation & Excel Workbook", () => {
     expect(wsLogs.getRow(2).getCell(4).numFmt).toBe("0.0");
     expect(wsLogs.getRow(2).getCell(5).value).toBe(-25.1);
     expect(wb.getWorksheet("5Y_Rule_Matches")).toBeDefined();
+  });
+
+  it("builds a complete Google Sheets auto-sync payload", () => {
+    const sample = generateSampleNifty5Y(2);
+    const seriesMap = {
+      "5m": buildTimeframeSeries(sample, "5m"),
+      "15m": buildTimeframeSeries(sample, "15m"),
+      "30m": buildTimeframeSeries(sample, "30m"),
+      "1hr": buildTimeframeSeries(sample, "1hr"),
+      "1d": buildTimeframeSeries(sample, "1d"),
+    };
+    const lastIdx = sample.length - 1;
+    const cols = TIMEFRAME_KEYS.map((tf) => {
+      const snap = getSnapshotAtBaseIndex(sample, seriesMap[tf], lastIdx, false);
+      return {
+        tf,
+        bar: snap.bar,
+        trailing5: snap.trailing5,
+        rsi: snap.rsi,
+        williamsR: snap.williamsR,
+        color: getBarColor(snap.bar),
+      };
+    });
+    const payload = buildGoogleSheetsPayload({
+      timestampLabel: sample[lastIdx].label,
+      showAllRow34: false,
+      overboughtMode: "momentum",
+      signalBanner: "BULLISH",
+      columns: cols,
+      seriesMap,
+      signalLogs: [],
+    });
+    expect(payload.columns).toHaveLength(5);
+    expect(payload.statsRows.length).toBe(5 * 8);
+    expect(payload.outerGroups.reduce((s, g) => s + g.length, 0)).toBe(5);
   });
 });

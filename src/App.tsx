@@ -8,12 +8,14 @@ import {
   FileSpreadsheet,
   Pause,
   Play,
+  Share2,
   SkipBack,
   SkipForward,
   Upload,
 } from "lucide-react";
 import { DataInspector } from "./components/DataInspector";
 import { FourRowMtfGrid, type MtfColumnData } from "./components/FourRowMtfGrid";
+import { GoogleSheetsModal } from "./components/GoogleSheetsModal";
 import { IndicatorAnalytics } from "./components/IndicatorAnalytics";
 import { ManualSignalPanel } from "./components/ManualSignalPanel";
 import { StreakTimeline } from "./components/StreakTimeline";
@@ -23,6 +25,7 @@ import {
   downloadSignalLogsCsv,
   downloadSignalLogsExcel,
 } from "./engine/excelExport";
+import { buildGoogleSheetsPayload, pushToGoogleSheetsWebhook } from "./engine/googleSheetsSync";
 import { getBarColor } from "./engine/grouping";
 import { buildTimeframeSeries, getSnapshotAtBaseIndex } from "./engine/resample";
 import { evaluateSignalCondition, scanHistoricalSignals } from "./engine/signals";
@@ -68,6 +71,21 @@ export function App() {
 
   const [signalLogs, setSignalLogs] = useState<SignalLogEntry[]>([]);
   const [manualDateTimeText, setManualDateTimeText] = useState<string>("");
+  const [gsModalOpen, setGsModalOpen] = useState<boolean>(false);
+  const [gsWebhookUrl, setGsWebhookUrl] = useState<string>(() =>
+    typeof window !== "undefined" ? localStorage.getItem("nifty_gs_webhook") ?? "" : ""
+  );
+  const [gsShareUrl, setGsShareUrl] = useState<string>(() =>
+    typeof window !== "undefined" ? localStorage.getItem("nifty_gs_share") ?? "" : ""
+  );
+  const [gsAutoSync, setGsAutoSync] = useState<boolean>(() =>
+    typeof window !== "undefined" ? localStorage.getItem("nifty_gs_auto") === "true" : false
+  );
+  const [gsSyncStatus, setGsSyncStatus] = useState<{
+    syncing: boolean;
+    lastSyncedAt: string | null;
+    error: string | null;
+  }>({ syncing: false, lastSyncedAt: null, error: null });
   const [exportState, setExportState] = useState<{ busy: boolean; pct: number; stage: string }>({
     busy: false,
     pct: 0,
@@ -343,6 +361,54 @@ export function App() {
   const analyticsCol = columns.find((c) => c.tf === analyticsTf) ?? columns[0];
 
   useEffect(() => {
+    if (typeof window !== "undefined") {
+      localStorage.setItem("nifty_gs_webhook", gsWebhookUrl);
+      localStorage.setItem("nifty_gs_share", gsShareUrl);
+      localStorage.setItem("nifty_gs_auto", String(gsAutoSync));
+    }
+  }, [gsWebhookUrl, gsShareUrl, gsAutoSync]);
+
+  const handleSyncGoogleSheet = async () => {
+    if (!gsWebhookUrl.trim()) return;
+    try {
+      setGsSyncStatus((s) => ({ ...s, syncing: true, error: null }));
+      const payload = buildGoogleSheetsPayload({
+        timestampLabel: currentBar?.label ?? "",
+        showAllRow34,
+        overboughtMode,
+        signalBanner: signalEval.triggered
+          ? `${signalEval.direction}: ${signalEval.summary}`
+          : "No active signal",
+        columns,
+        seriesMap,
+        signalLogs,
+      });
+      const res = await pushToGoogleSheetsWebhook(gsWebhookUrl, payload);
+      if (res.sheetUrl) setGsShareUrl(res.sheetUrl);
+      setGsSyncStatus({
+        syncing: false,
+        lastSyncedAt: new Date().toLocaleTimeString(),
+        error: null,
+      });
+    } catch (err) {
+      setGsSyncStatus((s) => ({
+        ...s,
+        syncing: false,
+        error: err instanceof Error ? err.message : "Failed to sync to Google Sheets.",
+      }));
+    }
+  };
+
+  useEffect(() => {
+    if (!gsAutoSync || !gsWebhookUrl.trim()) return;
+    const timer = window.setTimeout(() => {
+      void handleSyncGoogleSheet();
+    }, 650);
+    return () => window.clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [gsAutoSync, gsWebhookUrl, safeIdx, signalEval.triggered, signalLogs.length, overboughtMode, showAllRow34]);
+
+  useEffect(() => {
     if (currentBar) {
       setManualDateTimeText(currentBar.label);
     }
@@ -411,6 +477,18 @@ export function App() {
               >
                 <Download className="h-3.5 w-3.5" />
                 Full 5Y Excel
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setGsModalOpen(true)}
+                className="flex items-center gap-1.5 rounded-xl border border-sky-500/60 bg-sky-950/80 px-3 py-2 text-xs font-semibold text-sky-200 transition hover:bg-sky-900"
+              >
+                <Share2 className="h-3.5 w-3.5 text-sky-400" />
+                Google Sheets Auto-Sync
+                {gsAutoSync && gsWebhookUrl.trim() && (
+                  <span className="inline-block h-2 w-2 rounded-full bg-emerald-400" />
+                )}
               </button>
             </div>
           </div>
@@ -662,6 +740,19 @@ export function App() {
           onJumpToTime={handleJumpToTime}
         />
       </div>
+
+      <GoogleSheetsModal
+        open={gsModalOpen}
+        onClose={() => setGsModalOpen(false)}
+        webhookUrl={gsWebhookUrl}
+        onChangeWebhookUrl={setGsWebhookUrl}
+        shareSheetUrl={gsShareUrl}
+        onChangeShareSheetUrl={setGsShareUrl}
+        autoSync={gsAutoSync}
+        onToggleAutoSync={setGsAutoSync}
+        syncStatus={gsSyncStatus}
+        onSyncNow={() => void handleSyncGoogleSheet()}
+      />
     </div>
   );
 }

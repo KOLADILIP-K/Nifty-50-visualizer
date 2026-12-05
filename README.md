@@ -13,6 +13,7 @@ Interactive dashboard and Excel (`.xlsx`) exporter for **5 years of NIFTY 50 `5m
 - **Manual RSI & Williams `%R` Signals + Sound Alerts**: Custom rules, manual value override mode, 5-year historical match counts/`%`, Web Audio API chimes, and downloadable `.xlsx` / `.csv` signal logs.
 - **5-Year Analytics & Manual Data Inspector**: Zone counts & percentages across all 5 timeframes, clickable streak strip, manual date/time jump controls, and searchable/filterable OHLCV data table.
 - **Formatted Excel (`.xlsx`) Export**: `Dashboard_4Row_View` (with embedded 5-candle PNG images), `RSI_WR_5Y_Stats`, `Signals_Log`, `MTF_Aligned_Timeline`, and per-timeframe sheets (`5m_Data`–`1d_Data`).
+- **Google Sheets Auto-Sync (`google-sheets/Code.gs`)**: Live webhook sync updating a public view-only Google Sheet (`Dashboard_4Row_View`, `RSI_WR_5Y_Stats`, `Signals_Log`) whenever bars or signals change.
 
 ## Local Development
 ```bash
