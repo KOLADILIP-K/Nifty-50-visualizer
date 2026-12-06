@@ -30,8 +30,8 @@ function doPost(e) {
     updateSignalsSheet_(ss, payload);
     updateMtfTimelineSheet_(ss, payload);
     updateStructureSheet_(ss, payload);
-    updateDow5yHistorySheet_(ss, payload);
-    updateBoEventsSheet_(ss, payload);
+    updatePerTfDowHistorySheets_(ss, payload);
+    updatePerTfBoEventsSheets_(ss, payload);
 
     return ContentService
       .createTextOutput(
@@ -367,74 +367,82 @@ function updateStructureSheet_(ss, payload) {
   ws.autoResizeColumns(1, headers.length);
 }
 
-function updateDow5yHistorySheet_(ss, payload) {
-  var rows = payload.dow5yRows || [];
-  if (rows.length === 0) return;
-
-  var ws = getOrCreateSheet_(ss, "Dow_WR_5Y_History");
-  ws.clear();
-
+function updatePerTfDowHistorySheets_(ss, payload) {
+  var byTf = payload.dow5yByTf || {};
   var headers = [
-    "Date_Time", "Timeframe", "Close", "Williams_R", "Dow_Trend",
+    "Date_Time", "Close", "Williams_R", "Dow_Trend",
     "WR_Swings", "Coinciding", "Status", "WR_Gap_Pts",
     "How_Far_If_Not_Coinciding", "Dist_HH_Pts", "Dist_HL_Pts",
     "Price_Local_Max_BO", "Price_Local_Min_BD", "WR_Local_Max_BO", "WR_Local_Min_BD",
     "Dist_To_BO_Pts", "Dist_To_BD_Pts", "Breakout_Confluence", "Extrema_Bar_Gap",
     "Price_BO_State", "WR_BO_State", "Day_BO_Events", "Day_BD_Events"
   ];
-  var allRows = [headers].concat(rows);
-  var range = ws.getRange(1, 1, allRows.length, headers.length);
-  range.setValues(allRows);
+  var tfs = ["5m", "15m", "30m", "1hr", "4hr", "1d"];
+  for (var t = 0; t < tfs.length; t++) {
+    var tf = tfs[t];
+    var rows = byTf[tf] || [];
+    if (rows.length === 0) continue;
 
-  var hdr = ws.getRange(1, 1, 1, headers.length);
-  hdr.setBackground("#0F172A");
-  hdr.setFontColor("#FFFFFF");
-  hdr.setFontWeight("bold");
-  hdr.setHorizontalAlignment("center");
-  ws.setFrozenRows(1);
+    var ws = getOrCreateSheet_(ss, tf + "_5Y_History");
+    ws.clear();
 
-  ws.getRange(2, 3, rows.length, 1).setNumberFormat("#,##0.00");
-  ws.getRange(2, 4, rows.length, 1).setNumberFormat("0.0");
-  ws.getRange(2, 9, rows.length, 1).setNumberFormat("0.0");
-  ws.getRange(2, 11, rows.length, 2).setNumberFormat("+#,##0.00;-#,##0.00;0.00");
-  ws.getRange(2, 13, rows.length, 2).setNumberFormat("#,##0.00");
-  ws.getRange(2, 15, rows.length, 2).setNumberFormat("0.0");
-  ws.getRange(2, 17, rows.length, 2).setNumberFormat("+#,##0.00;-#,##0.00;0.00");
-  ws.getRange(2, 20, rows.length, 1).setNumberFormat("#,##0");
-  ws.getRange(2, 23, rows.length, 2).setNumberFormat("#,##0");
-  ws.autoResizeColumns(1, headers.length);
+    var allRows = [headers].concat(rows);
+    ws.getRange(1, 1, allRows.length, headers.length).setValues(allRows);
+
+    var hdr = ws.getRange(1, 1, 1, headers.length);
+    hdr.setBackground("#0F172A");
+    hdr.setFontColor("#FFFFFF");
+    hdr.setFontWeight("bold");
+    hdr.setHorizontalAlignment("center");
+    ws.setFrozenRows(1);
+
+    ws.getRange(2, 2, rows.length, 1).setNumberFormat("#,##0.00");
+    ws.getRange(2, 3, rows.length, 1).setNumberFormat("0.0");
+    ws.getRange(2, 8, rows.length, 1).setNumberFormat("0.0");
+    ws.getRange(2, 10, rows.length, 2).setNumberFormat("+#,##0.00;-#,##0.00;0.00");
+    ws.getRange(2, 12, rows.length, 2).setNumberFormat("#,##0.00");
+    ws.getRange(2, 14, rows.length, 2).setNumberFormat("0.0");
+    ws.getRange(2, 16, rows.length, 2).setNumberFormat("+#,##0.00;-#,##0.00;0.00");
+    ws.getRange(2, 19, rows.length, 1).setNumberFormat("#,##0");
+    ws.getRange(2, 22, rows.length, 2).setNumberFormat("#,##0");
+    ws.autoResizeColumns(1, headers.length);
+  }
 }
 
-function updateBoEventsSheet_(ss, payload) {
-  var rows = payload.boEventRows || [];
-  if (rows.length === 0) return;
-
-  var ws = getOrCreateSheet_(ss, "5Y_BO_BD_Events");
-  ws.clear();
-
+function updatePerTfBoEventsSheets_(ss, payload) {
+  var byTf = payload.boEventsByTf || {};
   var headers = [
-    "Date_Time", "Timeframe", "Close", "Williams_R", "Coinciding", "Status",
+    "Date_Time", "Close", "Williams_R", "Coinciding", "Status",
     "WR_Gap_Pts", "How_Far_If_Not_Coinciding", "Price_Local_Max_BO", "Price_Local_Min_BD",
     "WR_Local_Max_BO", "WR_Local_Min_BD", "Dist_To_BO_Pts", "Dist_To_BD_Pts",
     "Price_BO_State", "WR_BO_State", "Breakout_Confluence", "Extrema_Bar_Gap"
   ];
-  var allRows = [headers].concat(rows);
-  var range = ws.getRange(1, 1, allRows.length, headers.length);
-  range.setValues(allRows);
+  var tfs = ["5m", "15m", "30m", "1hr", "4hr", "1d"];
+  for (var t = 0; t < tfs.length; t++) {
+    var tf = tfs[t];
+    var rows = byTf[tf] || [];
+    if (rows.length === 0) continue;
 
-  var hdr = ws.getRange(1, 1, 1, headers.length);
-  hdr.setBackground("#0F172A");
-  hdr.setFontColor("#FFFFFF");
-  hdr.setFontWeight("bold");
-  hdr.setHorizontalAlignment("center");
-  ws.setFrozenRows(1);
+    var ws = getOrCreateSheet_(ss, tf + "_BO_BD_Events");
+    ws.clear();
 
-  ws.getRange(2, 3, rows.length, 1).setNumberFormat("#,##0.00");
-  ws.getRange(2, 4, rows.length, 1).setNumberFormat("0.0");
-  ws.getRange(2, 7, rows.length, 1).setNumberFormat("0.0");
-  ws.getRange(2, 9, rows.length, 2).setNumberFormat("#,##0.00");
-  ws.getRange(2, 11, rows.length, 2).setNumberFormat("0.0");
-  ws.getRange(2, 13, rows.length, 2).setNumberFormat("+#,##0.00;-#,##0.00;0.00");
-  ws.getRange(2, 18, rows.length, 1).setNumberFormat("#,##0");
-  ws.autoResizeColumns(1, headers.length);
+    var allRows = [headers].concat(rows);
+    ws.getRange(1, 1, allRows.length, headers.length).setValues(allRows);
+
+    var hdr = ws.getRange(1, 1, 1, headers.length);
+    hdr.setBackground("#0F172A");
+    hdr.setFontColor("#FFFFFF");
+    hdr.setFontWeight("bold");
+    hdr.setHorizontalAlignment("center");
+    ws.setFrozenRows(1);
+
+    ws.getRange(2, 2, rows.length, 1).setNumberFormat("#,##0.00");
+    ws.getRange(2, 3, rows.length, 1).setNumberFormat("0.0");
+    ws.getRange(2, 6, rows.length, 1).setNumberFormat("0.0");
+    ws.getRange(2, 8, rows.length, 2).setNumberFormat("#,##0.00");
+    ws.getRange(2, 10, rows.length, 2).setNumberFormat("0.0");
+    ws.getRange(2, 12, rows.length, 2).setNumberFormat("+#,##0.00;-#,##0.00;0.00");
+    ws.getRange(2, 17, rows.length, 1).setNumberFormat("#,##0");
+    ws.autoResizeColumns(1, headers.length);
+  }
 }
