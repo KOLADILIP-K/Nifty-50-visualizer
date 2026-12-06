@@ -122,8 +122,18 @@ export function buildGoogleSheetsPayload(params: {
   const baseSeries = seriesMap["5m"];
   const mtfRows: GoogleSheetSyncPayload["mtfRows"] = [];
   const totalBase = baseSeries.bars.length;
-  const startBase = Math.max(0, totalBase - 150);
-  for (let i = totalBase - 1; i >= startBase; i--) {
+  // Collect the end-of-day bar index for every trading day across the entire 5-year dataset
+  const dayEndIndices: number[] = [];
+  for (let i = 0; i < totalBase; i++) {
+    const isDayEnd = i === totalBase - 1 || baseSeries.bars[i + 1].dateStr !== baseSeries.bars[i].dateStr;
+    if (isDayEnd) dayEndIndices.push(i);
+  }
+  const selectedIndices =
+    dayEndIndices.length > 5
+      ? dayEndIndices.slice().reverse()
+      : Array.from({ length: totalBase }, (_, idx) => totalBase - 1 - idx);
+
+  for (const i of selectedIndices) {
     const row: (string | number | null)[] = [baseSeries.bars[i].label];
     for (const tf of TIMEFRAME_KEYS) {
       const s = seriesMap[tf];

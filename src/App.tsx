@@ -41,8 +41,10 @@ import {
 } from "./engine/types";
 
 export function App() {
-  const [baseBars, setBaseBars] = useState<CandleBar[]>(() => generateSampleNifty5Y(1250));
-  const [datasetLabel, setDatasetLabel] = useState<string>("Sample NIFTY 50 (5Y · 93,750 5m bars)");
+  const [baseBars, setBaseBars] = useState<CandleBar[]>(() => generateSampleNifty5Y());
+  const [datasetLabel, setDatasetLabel] = useState<string>(
+    "NIFTY 50 Real 5Y (^NSEI · 2021-12-06 to 2026-12-04)"
+  );
   const [uploadError, setUploadError] = useState<string | null>(null);
 
   const [rsiPeriod, setRsiPeriod] = useState<number>(14);
@@ -52,7 +54,7 @@ export function App() {
   const [showAllRow34, setShowAllRow34] = useState<boolean>(true);
   const [analyticsTf, setAnalyticsTf] = useState<TimeframeKey>("5m");
 
-  const [currentIdx, setCurrentIdx] = useState<number>(() => Math.max(0, 1250 * 75 - 1));
+  const [currentIdx, setCurrentIdx] = useState<number>(() => Math.max(0, baseBars.length - 1));
   const [isPlaying, setIsPlaying] = useState<boolean>(false);
 
   const [signalConfig, setSignalConfig] = useState<SignalRuleConfig>({
@@ -244,9 +246,11 @@ export function App() {
   };
 
   const handleResetSample = () => {
-    const sample = generateSampleNifty5Y(1250);
+    const sample = generateSampleNifty5Y();
+    const firstDate = sample[0]?.dateStr ?? "2021-12-06";
+    const lastDate = sample[sample.length - 1]?.dateStr ?? "2026-12-04";
     setBaseBars(sample);
-    setDatasetLabel(`Sample NIFTY 50 (5Y · ${sample.length.toLocaleString()} 5m bars)`);
+    setDatasetLabel(`NIFTY 50 Real 5Y (^NSEI · ${sample.length.toLocaleString()} 5m bars · ${firstDate} to ${lastDate})`);
     setCurrentIdx(sample.length - 1);
     setUploadError(null);
     setIsPlaying(false);
@@ -428,7 +432,7 @@ export function App() {
                 NIFTY 5-Year Multi-Timeframe Color-Coded Dashboard
               </h1>
               <p className="text-xs text-slate-400">
-                Dataset: <span className="font-medium text-sky-300">{datasetLabel}</span> · NSE IST (09:15–15:30)
+                Dataset: <span className="font-medium text-sky-300">{datasetLabel}</span> ({baseBars.length.toLocaleString()} 5m bars) · NSE IST (09:15–15:30)
               </p>
             </div>
 
@@ -458,7 +462,7 @@ export function App() {
                 onClick={handleResetSample}
                 className="rounded-xl border border-slate-700 bg-slate-800 px-3 py-2 text-xs font-semibold text-slate-200 transition hover:border-slate-500 hover:bg-slate-700"
               >
-                Load 5Y Sample
+                Load Real 5Y NIFTY
               </button>
 
               <button
@@ -475,7 +479,7 @@ export function App() {
                 type="button"
                 disabled={exportState.busy}
                 onClick={() => void handleExcelDownload("full_5y")}
-                title="Exports all ~93,750 5m rows and all 5 timeframes to Excel"
+                title="Exports all 5-year 5m rows and all 5 timeframes to Excel"
                 className="flex items-center gap-1.5 rounded-xl border border-emerald-600/60 bg-emerald-950 px-3 py-2 text-xs font-semibold text-emerald-300 transition hover:bg-emerald-900 disabled:opacity-50"
               >
                 <Download className="h-3.5 w-3.5" />

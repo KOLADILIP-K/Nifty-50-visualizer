@@ -273,8 +273,19 @@ describe("Manual Signal Rule Evaluation & Excel Workbook", () => {
     expect(wb.getWorksheet("5Y_Rule_Matches")).toBeDefined();
   });
 
+  it("loads the full 5-year real NIFTY 50 dataset with exact daily OHLC bounds", () => {
+    const full = generateSampleNifty5Y();
+    expect(full[0].dateStr).toBe("2021-12-06");
+    expect(full[full.length - 1].dateStr).toBe("2026-12-04");
+    expect(full[full.length - 1].close).toBeCloseTo(25698.9, 1);
+    const s1d = buildTimeframeSeries(full, "1d");
+    expect(s1d.bars.length).toBe(1235);
+    expect(s1d.bars[0].close).toBeCloseTo(16912.25, 1);
+    expect(s1d.bars[s1d.bars.length - 1].close).toBeCloseTo(25698.9, 1);
+  });
+
   it("builds a complete Google Sheets auto-sync payload", () => {
-    const sample = generateSampleNifty5Y(2);
+    const sample = generateSampleNifty5Y(10);
     const seriesMap = {
       "5m": buildTimeframeSeries(sample, "5m"),
       "15m": buildTimeframeSeries(sample, "15m"),
@@ -305,7 +316,7 @@ describe("Manual Signal Rule Evaluation & Excel Workbook", () => {
     expect(payload.showAllRow34).toBe(true);
     expect(payload.columns).toHaveLength(5);
     expect(payload.statsRows.length).toBe(5 * 8);
-    expect(payload.mtfRows.length).toBe(150);
+    expect(payload.mtfRows.length).toBe(10);
     expect(payload.mtfRows[0]).toHaveLength(16);
     expect(payload.outerGroups.reduce((s, g) => s + g.length, 0)).toBe(5);
   });

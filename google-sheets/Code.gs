@@ -266,29 +266,39 @@ function updateMtfTimelineSheet_(ss, payload) {
   ws.setFrozenRows(1);
 
   ws.getRange(2, 2, rows.length, 5).setNumberFormat("#,##0.00");
-  ws.getRange(2, 7, rows.length, 10).setNumberFormat("0.0");
+  ws.getRange(2, 7, rows.length, 10).setNumberFormat("0.0").setHorizontalAlignment("center");
 
-  for (var r = 0; r < rows.length; r++) {
-    for (var c = 6; c < 11; c++) {
-      var rsiVal = rows[r][c];
-      if (typeof rsiVal === "number") {
-        var rsiCell = ws.getRange(r + 2, c + 1);
-        var rsiGreen = rsiVal >= 50;
-        rsiCell.setBackground(rsiGreen ? "#DCFCE7" : "#FEE2E2");
-        rsiCell.setFontColor(rsiGreen ? "#14532D" : "#7F1D1D");
-        rsiCell.setFontWeight("bold");
-      }
-    }
-    for (var w = 11; w < 16; w++) {
-      var wrVal = rows[r][w];
-      if (typeof wrVal === "number") {
-        var wrCell = ws.getRange(r + 2, w + 1);
-        var wrGreen = wrVal >= -50;
-        wrCell.setBackground(wrGreen ? "#DCFCE7" : "#FEE2E2");
-        wrCell.setFontColor(wrGreen ? "#14532D" : "#7F1D1D");
-        wrCell.setFontWeight("bold");
-      }
-    }
-  }
+  var rsiRange = ws.getRange(2, 7, rows.length, 5);
+  var wrRange = ws.getRange(2, 12, rows.length, 5);
+  ws.setConditionalFormatRules([
+    SpreadsheetApp.newConditionalFormatRule()
+      .whenNumberGreaterThanOrEqualTo(50)
+      .setBackground("#DCFCE7")
+      .setFontColor("#14532D")
+      .setBold(true)
+      .setRanges([rsiRange])
+      .build(),
+    SpreadsheetApp.newConditionalFormatRule()
+      .whenNumberLessThan(50)
+      .setBackground("#FEE2E2")
+      .setFontColor("#7F1D1D")
+      .setBold(true)
+      .setRanges([rsiRange])
+      .build(),
+    SpreadsheetApp.newConditionalFormatRule()
+      .whenNumberGreaterThanOrEqualTo(-50)
+      .setBackground("#DCFCE7")
+      .setFontColor("#14532D")
+      .setBold(true)
+      .setRanges([wrRange])
+      .build(),
+    SpreadsheetApp.newConditionalFormatRule()
+      .whenNumberLessThan(-50)
+      .setBackground("#FEE2E2")
+      .setFontColor("#7F1D1D")
+      .setBold(true)
+      .setRanges([wrRange])
+      .build(),
+  ]);
   ws.autoResizeColumns(1, headers.length);
 }
