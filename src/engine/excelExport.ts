@@ -34,7 +34,7 @@ export interface BuildWorkbookParams {
   seriesMap: Record<TimeframeKey, TimeframeSeries>;
   snapshots: SnapshotForExport[];
   overboughtMode: OverboughtColorMode;
-  showAllRow34: boolean;
+  showAllRow34?: boolean;
   signalConfig: SignalRuleConfig;
   signalLogs: SignalLogEntry[];
   scope: "summary_window" | "full_5y";
@@ -246,7 +246,7 @@ export async function buildExcelWorkbook(params: BuildWorkbookParams): Promise<A
     seriesMap,
     snapshots,
     overboughtMode,
-    showAllRow34,
+    showAllRow34 = true,
     signalConfig,
     signalLogs,
     scope,
@@ -265,8 +265,8 @@ export async function buildExcelWorkbook(params: BuildWorkbookParams): Promise<A
   // 1. Dashboard_4Row_View — Exact 4-Row Layout
   //    Row 1: Only timeframe numbers (5, 15, 30, 1hr, 1d) in Green/Red boxes + outer border
   //    Row 2: 5-candle PNG image only (nothing else)
-  //    Row 3: RSI number & color only (5m & 15m, or all if toggled)
-  //    Row 4: Williams %R number & color only (5m & 15m, or all if toggled)
+  //    Row 3: RSI number & color only (all 5 timeframes by default)
+  //    Row 4: Williams %R number & color only (all 5 timeframes by default)
   // =========================================================================
   const ws4 = workbook.addWorksheet("Dashboard_4Row_View", {
     views: [{ showGridLines: true }],
@@ -457,19 +457,30 @@ export async function buildExcelWorkbook(params: BuildWorkbookParams): Promise<A
     { header: "Outer_Confluence", key: "outer", width: 32 },
     { header: "5m_RSI", key: "rsi5", width: 11 },
     { header: "15m_RSI", key: "rsi15", width: 11 },
+    { header: "30m_RSI", key: "rsi30", width: 11 },
+    { header: "1hr_RSI", key: "rsi1h", width: 11 },
+    { header: "1d_RSI", key: "rsi1d", width: 11 },
     { header: "5m_W%R", key: "wr5", width: 11 },
     { header: "15m_W%R", key: "wr15", width: 11 },
+    { header: "30m_W%R", key: "wr30", width: 11 },
+    { header: "1hr_W%R", key: "wr1h", width: 11 },
+    { header: "1d_W%R", key: "wr1d", width: 11 },
     { header: "Signal", key: "sig", width: 13 },
   ];
-  styleHeaderRow(wsMtf, 12);
+  styleHeaderRow(wsMtf, 18);
 
   const startIdx = scope === "full_5y" ? 0 : Math.max(0, windowStartIdx);
   const endIdx = scope === "full_5y" ? baseBars.length - 1 : Math.min(baseBars.length - 1, windowEndIdx);
+
+  const rsiKeys = ["rsi5", "rsi15", "rsi30", "rsi1h", "rsi1d"] as const;
+  const wrKeys = ["wr5", "wr15", "wr30", "wr1h", "wr1d"] as const;
 
   for (let i = startIdx; i <= endIdx; i++) {
     const b = baseBars[i];
     const tfCols: BoxColor[] = [];
     const tfCloses: number[] = [];
+    const tfRsis: number[] = [];
+    const tfWrs: number[] = [];
 
     for (const tf of TIMEFRAME_KEYS) {
       const s = seriesMap[tf];
@@ -477,6 +488,8 @@ export async function buildExcelWorkbook(params: BuildWorkbookParams): Promise<A
       const bar = s.bars[idx];
       tfCols.push(getBarColor(bar));
       tfCloses.push(bar ? bar.close : b.close);
+      tfRsis.push(s.rsi[idx]);
+      tfWrs.push(s.williamsR[idx]);
     }
 
     const rowGroups = groupConsecutiveBoxes(tfCols, TIMEFRAME_KEYS);
@@ -485,17 +498,10 @@ export async function buildExcelWorkbook(params: BuildWorkbookParams): Promise<A
       .map((g) => `${g.timeframes.join("-")}: ${g.length}x ${g.color.toUpperCase()}`)
       .join(" | ");
 
-    const s5 = seriesMap["5m"];
-    const s15 = seriesMap["15m"];
-    const idx15 = s15.baseToTfIndex[i];
-    const r5 = s5.rsi[i];
-    const r15 = s15.rsi[idx15];
-    const w5 = s5.williamsR[i];
-    const w15 = s15.williamsR[idx15];
-
+    const evalTfIdx = Math.max(0, TIMEFRAME_KEYS.indexOf(signalConfig.timeframe));
     const sigEval = evaluateSignalCondition(
-      signalConfig.timeframe === "5m" ? r5 : r15,
-      signalConfig.timeframe === "5m" ? w5 : w15,
+      tfRsis[evalTfIdx],
+      tfWrs[evalTfIdx],
       signalConfig,
       tfCols[0] === tfCols[1]
     );
@@ -508,13 +514,19 @@ export async function buildExcelWorkbook(params: BuildWorkbookParams): Promise<A
       c1h: tfCloses[3],
       c1d: tfCloses[4],
       outer: outerStr || "-",
-      rsi5: Number.isFinite(r5) ? Number(r5.toFixed(1)) : null,
-      rsi15: Number.isFinite(r15) ? Number(r15.toFixed(1)) : null,
-      wr5: Number.isFinite(w5) ? Number(w5.toFixed(1)) : null,
-      wr15: Number.isFinite(w15) ? Number(w15.toFixed(1)) : null,
+      rsi5: Number.isFinite(tfRsis[0]) ? Number(tfRsis[0].toFixed(1)) : null,
+      rsi15: Number.isFinite(tfRsis[1]) ? Number(tfRsis[1].toFixed(1)) : null,
+      rsi30: Number.isFinite(tfRsis[2]) ? Number(tfRsis[2].toFixed(1)) : null,
+      rsi1h: Number.isFinite(tfRsis[3]) ? Number(tfRsis[3].toFixed(1)) : null,
+      rsi1d: Number.isFinite(tfRsis[4]) ? Number(tfRsis[4].toFixed(1)) : null,
+      wr5: Number.isFinite(tfWrs[0]) ? Number(tfWrs[0].toFixed(1)) : null,
+      wr15: Number.isFinite(tfWrs[1]) ? Number(tfWrs[1].toFixed(1)) : null,
+      wr30: Number.isFinite(tfWrs[2]) ? Number(tfWrs[2].toFixed(1)) : null,
+      wr1h: Number.isFinite(tfWrs[3]) ? Number(tfWrs[3].toFixed(1)) : null,
+      wr1d: Number.isFinite(tfWrs[4]) ? Number(tfWrs[4].toFixed(1)) : null,
       sig: sigEval.triggered ? sigEval.direction : "",
     });
-    styleBaseRow(row, 12, (i - startIdx) % 2 === 1);
+    styleBaseRow(row, 18, (i - startIdx) % 2 === 1);
     row.getCell("outer").alignment = { vertical: "middle", horizontal: "left" };
 
     const colKeys = ["c5", "c15", "c30", "c1h", "c1d"];
@@ -550,10 +562,8 @@ export async function buildExcelWorkbook(params: BuildWorkbookParams): Promise<A
       cell.alignment = { vertical: "middle", horizontal: "center" };
     };
 
-    formatIndicatorCell(row.getCell("rsi5"), r5, getRsiBoxColor);
-    formatIndicatorCell(row.getCell("rsi15"), r15, getRsiBoxColor);
-    formatIndicatorCell(row.getCell("wr5"), w5, getWrBoxColor);
-    formatIndicatorCell(row.getCell("wr15"), w15, getWrBoxColor);
+    rsiKeys.forEach((rk, idx) => formatIndicatorCell(row.getCell(rk), tfRsis[idx], getRsiBoxColor));
+    wrKeys.forEach((wk, idx) => formatIndicatorCell(row.getCell(wk), tfWrs[idx], getWrBoxColor));
 
     if (sigEval.triggered) {
       const sigCell = row.getCell("sig");

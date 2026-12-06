@@ -49,7 +49,7 @@ export function App() {
   const [wrPeriod, setWrPeriod] = useState<number>(14);
   const [closedOnly, setClosedOnly] = useState<boolean>(false);
   const [overboughtMode, setOverboughtMode] = useState<OverboughtColorMode>("momentum");
-  const [showAllRow34, setShowAllRow34] = useState<boolean>(false);
+  const [showAllRow34, setShowAllRow34] = useState<boolean>(true);
   const [analyticsTf, setAnalyticsTf] = useState<TimeframeKey>("5m");
 
   const [currentIdx, setCurrentIdx] = useState<number>(() => Math.max(0, 1250 * 75 - 1));
@@ -152,7 +152,7 @@ export function App() {
   }, [baseBars, seriesMap, safeIdx, closedOnly, rsiPeriod, wrPeriod]);
 
   const activeColForSignal =
-    signalConfig.timeframe === "5m" ? columns[0] : columns[1];
+    columns.find((c) => c.tf === signalConfig.timeframe) ?? columns[0];
 
   const evalRsi =
     signalConfig.mode === "manual" ? signalConfig.manualRsi : activeColForSignal.rsi;

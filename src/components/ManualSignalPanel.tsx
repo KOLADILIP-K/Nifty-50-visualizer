@@ -1,6 +1,6 @@
 import React from "react";
 import { Bell, Download, FileSpreadsheet, History, PlayCircle, Trash2, Volume2, VolumeX } from "lucide-react";
-import type { ComparisonOp, SignalLogEntry, SignalRuleConfig } from "../engine/types";
+import { TIMEFRAME_KEYS, type ComparisonOp, type SignalLogEntry, type SignalRuleConfig, type TimeframeKey } from "../engine/types";
 
 interface ManualSignalPanelProps {
   config: SignalRuleConfig;
@@ -205,11 +205,14 @@ export const ManualSignalPanel: React.FC<ManualSignalPanelProps> = ({
             <span className="text-xs text-slate-400">Eval TF</span>
             <select
               value={config.timeframe}
-              onChange={(e) => onChange({ ...config, timeframe: e.target.value as "5m" | "15m" })}
+              onChange={(e) => onChange({ ...config, timeframe: e.target.value as TimeframeKey })}
               className="rounded-lg border border-slate-700 bg-slate-900 px-2 py-1 text-xs text-slate-100"
             >
-              <option value="5m">5m</option>
-              <option value="15m">15m</option>
+              {TIMEFRAME_KEYS.map((tf) => (
+                <option key={tf} value={tf}>
+                  {tf}
+                </option>
+              ))}
             </select>
           </div>
         </div>

@@ -153,8 +153,8 @@ describe("Manual Signal Rule Evaluation & Excel Workbook", () => {
     expect(miss.triggered).toBe(false);
   });
 
-  it("builds a valid .xlsx workbook with 4-row sheet and 5m/15m number-only RSI & W%R cells", async () => {
-    const sample = generateSampleNifty5Y(3); // 225 bars
+  it("builds a valid .xlsx workbook with 4-row sheet and all-timeframe RSI & W%R cells", async () => {
+    const sample = generateSampleNifty5Y(20); // 1500 bars -> enough daily bars for RSI(14) & W%R(14)
     const seriesMap = {
       "5m": buildTimeframeSeries(sample, "5m"),
       "15m": buildTimeframeSeries(sample, "15m"),
@@ -187,11 +187,11 @@ describe("Manual Signal Rule Evaluation & Excel Workbook", () => {
       seriesMap,
       snapshots,
       overboughtMode: "momentum",
-      showAllRow34: false,
+      showAllRow34: true,
       signalConfig: baseCfg,
       signalLogs: [],
       scope: "summary_window",
-      windowStartIdx: 0,
+      windowStartIdx: sample.length - 50,
       windowEndIdx: lastIdx,
       fiveCandlePngs: {
         "5m": dummyPng,
@@ -215,13 +215,11 @@ describe("Manual Signal Rule Evaluation & Excel Workbook", () => {
     // Row 2: Image only (cell text empty)
     expect(ws4!.getRow(2).getCell(1).value).toBeNull();
     expect(ws4!.getImages().length).toBe(5);
-    // Row 3 & 4: 5m and 15m have numeric RSI & W%R; 30m/1hr/1d are empty when showAllRow34=false
-    expect(typeof ws4!.getRow(3).getCell(1).value).toBe("number");
-    expect(typeof ws4!.getRow(3).getCell(2).value).toBe("number");
-    expect(ws4!.getRow(3).getCell(3).value).toBeNull();
-    expect(typeof ws4!.getRow(4).getCell(1).value).toBe("number");
-    expect(typeof ws4!.getRow(4).getCell(2).value).toBe("number");
-    expect(ws4!.getRow(4).getCell(3).value).toBeNull();
+    // Row 3 & 4: All 5 timeframes (5m, 15m, 30m, 1hr, 1d) have numeric RSI & W%R
+    for (let colIdx = 1; colIdx <= 5; colIdx++) {
+      expect(typeof ws4!.getRow(3).getCell(colIdx).value).toBe("number");
+      expect(typeof ws4!.getRow(4).getCell(colIdx).value).toBe("number");
+    }
 
     expect(wb.getWorksheet("RSI_WR_5Y_Stats")).toBeDefined();
     expect(wb.getWorksheet("Signals_Log")).toBeDefined();
@@ -236,8 +234,12 @@ describe("Manual Signal Rule Evaluation & Excel Workbook", () => {
     expect(wsStats.getRow(2).getCell(5).numFmt).toBe("#,##0");
 
     const wsMtf = wb.getWorksheet("MTF_Aligned_Timeline")!;
-    expect(wsMtf.autoFilter).toBe("A1:L1");
+    expect(wsMtf.autoFilter).toBe("A1:R1");
     expect(wsMtf.getRow(2).getCell(2).numFmt).toBe("#,##0.00");
+    // All 5 RSI cols (8..12) and all 5 W%R cols (13..17) populated
+    for (let c = 8; c <= 17; c++) {
+      expect(typeof wsMtf.getRow(wsMtf.rowCount).getCell(c).value).toBe("number");
+    }
 
     const ws5m = wb.getWorksheet("5m_Data")!;
     expect(ws5m.autoFilter).toBe("A1:K1");
@@ -294,15 +296,17 @@ describe("Manual Signal Rule Evaluation & Excel Workbook", () => {
     });
     const payload = buildGoogleSheetsPayload({
       timestampLabel: sample[lastIdx].label,
-      showAllRow34: false,
       overboughtMode: "momentum",
       signalBanner: "BULLISH",
       columns: cols,
       seriesMap,
       signalLogs: [],
     });
+    expect(payload.showAllRow34).toBe(true);
     expect(payload.columns).toHaveLength(5);
     expect(payload.statsRows.length).toBe(5 * 8);
+    expect(payload.mtfRows.length).toBe(150);
+    expect(payload.mtfRows[0]).toHaveLength(16);
     expect(payload.outerGroups.reduce((s, g) => s + g.length, 0)).toBe(5);
   });
 });

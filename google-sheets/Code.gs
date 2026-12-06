@@ -28,6 +28,7 @@ function doPost(e) {
     updateFourRowSheet_(ss, payload);
     updateStatsSheet_(ss, payload);
     updateSignalsSheet_(ss, payload);
+    updateMtfTimelineSheet_(ss, payload);
 
     return ContentService
       .createTextOutput(
@@ -66,7 +67,7 @@ function updateFourRowSheet_(ss, payload) {
 
   var cols = payload.columns || [];
   var groups = payload.outerGroups || [];
-  var showAllRow34 = Boolean(payload.showAllRow34);
+  var showAllRow34 = payload.showAllRow34 !== false;
 
   for (var c = 1; c <= 5; c++) {
     ws.setColumnWidth(c, 150);
@@ -128,7 +129,7 @@ function updateFourRowSheet_(ss, payload) {
     c2.setVerticalAlignment("middle");
     c2.setBorder(true, true, true, true, false, false, "#334155", SpreadsheetApp.BorderStyle.SOLID);
 
-    // Row 3 & Row 4: 5m & 15m only (Number & Color only)
+    // Row 3 & Row 4: RSI & Williams %R across all timeframes by default (Number & Color only)
     var includeRsiWr = showAllRow34 || col.tf === "5m" || col.tf === "15m";
     if (includeRsiWr) {
       if (col.rsi !== null && col.rsi !== undefined) {
@@ -234,6 +235,59 @@ function updateSignalsSheet_(ss, payload) {
       dirCell.setFontColor(isBull ? "#14532D" : "#7F1D1D");
       dirCell.setFontWeight("bold");
       dirCell.setHorizontalAlignment("center");
+    }
+  }
+  ws.autoResizeColumns(1, headers.length);
+}
+
+function updateMtfTimelineSheet_(ss, payload) {
+  var rows = payload.mtfRows || [];
+  if (rows.length === 0) return;
+
+  var ws = getOrCreateSheet_(ss, "MTF_Aligned_Timeline");
+  ws.clear();
+
+  var headers = [
+    "Timestamp (IST)",
+    "5m Close", "15m Close", "30m Close", "1hr Close", "1d Close",
+    "5m RSI", "15m RSI", "30m RSI", "1hr RSI", "1d RSI",
+    "5m W%R", "15m W%R", "30m W%R", "1hr W%R", "1d W%R"
+  ];
+  var allRows = [headers].concat(rows);
+  var range = ws.getRange(1, 1, allRows.length, headers.length);
+  range.setValues(allRows);
+  range.setBorder(true, true, true, true, true, true, "#CBD5E1", SpreadsheetApp.BorderStyle.SOLID);
+
+  var hdr = ws.getRange(1, 1, 1, headers.length);
+  hdr.setBackground("#0F172A");
+  hdr.setFontColor("#FFFFFF");
+  hdr.setFontWeight("bold");
+  hdr.setHorizontalAlignment("center");
+  ws.setFrozenRows(1);
+
+  ws.getRange(2, 2, rows.length, 5).setNumberFormat("#,##0.00");
+  ws.getRange(2, 7, rows.length, 10).setNumberFormat("0.0");
+
+  for (var r = 0; r < rows.length; r++) {
+    for (var c = 6; c < 11; c++) {
+      var rsiVal = rows[r][c];
+      if (typeof rsiVal === "number") {
+        var rsiCell = ws.getRange(r + 2, c + 1);
+        var rsiGreen = rsiVal >= 50;
+        rsiCell.setBackground(rsiGreen ? "#DCFCE7" : "#FEE2E2");
+        rsiCell.setFontColor(rsiGreen ? "#14532D" : "#7F1D1D");
+        rsiCell.setFontWeight("bold");
+      }
+    }
+    for (var w = 11; w < 16; w++) {
+      var wrVal = rows[r][w];
+      if (typeof wrVal === "number") {
+        var wrCell = ws.getRange(r + 2, w + 1);
+        var wrGreen = wrVal >= -50;
+        wrCell.setBackground(wrGreen ? "#DCFCE7" : "#FEE2E2");
+        wrCell.setFontColor(wrGreen ? "#14532D" : "#7F1D1D");
+        wrCell.setFontWeight("bold");
+      }
     }
   }
   ws.autoResizeColumns(1, headers.length);

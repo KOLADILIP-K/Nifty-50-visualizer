@@ -36,11 +36,12 @@ export interface GoogleSheetSyncPayload {
   outerGroups: ConsecutiveGroup[];
   statsRows: Array<[string, string, string, string, number, number, number, string]>;
   signalRows: Array<[string, string, string, number, number, string, string]>;
+  mtfRows: Array<(string | number | null)[]>;
 }
 
 export function buildGoogleSheetsPayload(params: {
   timestampLabel: string;
-  showAllRow34: boolean;
+  showAllRow34?: boolean;
   overboughtMode: OverboughtColorMode;
   signalBanner: string;
   columns: Array<{
@@ -54,7 +55,7 @@ export function buildGoogleSheetsPayload(params: {
   seriesMap: Record<TimeframeKey, TimeframeSeries>;
   signalLogs: SignalLogEntry[];
 }): GoogleSheetSyncPayload {
-  const { timestampLabel, showAllRow34, overboughtMode, signalBanner, columns, seriesMap, signalLogs } = params;
+  const { timestampLabel, showAllRow34 = true, overboughtMode, signalBanner, columns, seriesMap, signalLogs } = params;
 
   const colors = columns.map((c) => c.color);
   const outerGroups = groupConsecutiveBoxes(colors, TIMEFRAME_KEYS);
@@ -118,6 +119,33 @@ export function buildGoogleSheetsPayload(params: {
     l.summary,
   ]);
 
+  const baseSeries = seriesMap["5m"];
+  const mtfRows: GoogleSheetSyncPayload["mtfRows"] = [];
+  const totalBase = baseSeries.bars.length;
+  const startBase = Math.max(0, totalBase - 150);
+  for (let i = totalBase - 1; i >= startBase; i--) {
+    const row: (string | number | null)[] = [baseSeries.bars[i].label];
+    for (const tf of TIMEFRAME_KEYS) {
+      const s = seriesMap[tf];
+      const tfIdx = s.baseToTfIndex[i] ?? 0;
+      const bar = s.bars[tfIdx];
+      row.push(bar ? Number(bar.close.toFixed(2)) : null);
+    }
+    for (const tf of TIMEFRAME_KEYS) {
+      const s = seriesMap[tf];
+      const tfIdx = s.baseToTfIndex[i] ?? 0;
+      const r = s.rsi[tfIdx];
+      row.push(Number.isFinite(r) ? Number(r.toFixed(1)) : null);
+    }
+    for (const tf of TIMEFRAME_KEYS) {
+      const s = seriesMap[tf];
+      const tfIdx = s.baseToTfIndex[i] ?? 0;
+      const w = s.williamsR[tfIdx];
+      row.push(Number.isFinite(w) ? Number(w.toFixed(1)) : null);
+    }
+    mtfRows.push(row);
+  }
+
   return {
     timestampLabel,
     showAllRow34,
@@ -126,6 +154,7 @@ export function buildGoogleSheetsPayload(params: {
     outerGroups,
     statsRows,
     signalRows,
+    mtfRows,
   };
 }
 

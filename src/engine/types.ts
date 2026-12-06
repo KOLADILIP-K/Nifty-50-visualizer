@@ -77,7 +77,7 @@ export interface NumericRule {
 
 export interface SignalRuleConfig {
   mode: "live" | "manual";
-  timeframe: "5m" | "15m";
+  timeframe: TimeframeKey;
   combinator: "AND" | "OR";
   rsiRule: NumericRule;
   wrRule: NumericRule;
