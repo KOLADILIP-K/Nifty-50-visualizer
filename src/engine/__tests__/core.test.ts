@@ -11,7 +11,7 @@ import {
   computeWilliamsRStats,
 } from "../indicators";
 import { analyzeFiveCandles } from "../patterns";
-import { analyzeMarketStructure } from "../marketStructure";
+import { analyzeMarketStructure, scan5YearDowWrStructure } from "../marketStructure";
 import { buildTimeframeSeries, getSnapshotAtBaseIndex } from "../resample";
 import { evaluateSignalCondition } from "../signals";
 import { TIMEFRAME_KEYS, type BoxColor, type CandleBar, type SignalRuleConfig } from "../types";
@@ -232,6 +232,7 @@ describe("Manual Signal Rule Evaluation & Excel Workbook", () => {
     expect(wb.getWorksheet("4hr_Data")).toBeDefined();
     expect(wb.getWorksheet("1d_Data")).toBeDefined();
     expect(wb.getWorksheet("Dow_WR_Structure")).toBeDefined();
+    expect(wb.getWorksheet("Dow_WR_5Y_History")).toBeDefined();
 
     // Verify formatting (fills, number formats, borders, autoFilters)
     const wsStats = wb.getWorksheet("RSI_WR_5Y_Stats")!;
@@ -335,5 +336,11 @@ describe("Manual Signal Rule Evaluation & Excel Workbook", () => {
     );
     expect(ms4h.currentPrice).toBeGreaterThan(0);
     expect(ms4h.distFromHigherHigh).not.toBeNull();
+    expect(ms4h.gapIfNotCoinciding.wrGapPts).toBeGreaterThanOrEqual(0);
+
+    const fy5m = scan5YearDowWrStructure("5m", sample, seriesMap["5m"].williamsR);
+    expect(fy5m.evaluatedBars).toBeGreaterThan(0);
+    expect(fy5m.coincidingCount + fy5m.notCoincidingCount).toBe(fy5m.evaluatedBars);
+    expect(payload.dow5yRows.length).toBeGreaterThan(0);
   });
 });

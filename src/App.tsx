@@ -710,6 +710,7 @@ export function App() {
           seriesMap={seriesMap}
           currentBaseIdx={safeIdx}
           closedOnly={closedOnly}
+          onJumpToTime={handleJumpToTime}
         />
 
         {/* MANUAL RSI & WILLIAMS %R SIGNAL + SOUND ALERT */}

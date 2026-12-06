@@ -30,6 +30,7 @@ function doPost(e) {
     updateSignalsSheet_(ss, payload);
     updateMtfTimelineSheet_(ss, payload);
     updateStructureSheet_(ss, payload);
+    updateDow5yHistorySheet_(ss, payload);
 
     return ContentService
       .createTextOutput(
@@ -312,10 +313,10 @@ function updateStructureSheet_(ss, payload) {
   ws.clear();
 
   var headers = [
-    "Timeframe", "Dow_Trend", "Price_Swings", "WR_Swings",
-    "Coincidence", "Sync_Pct",
-    "Last_HH_SH", "Dist_HH_Pts", "Dist_HH_Pct",
-    "Last_HL_SL", "Dist_HL_Pts", "Dist_HL_Pct"
+    "Timeframe", "Dow_Trend", "WR_Swings", "Coinciding", "How_Far_If_Not_Coinciding",
+    "WR_Gap_Pts", "Dist_HH_Pts", "Dist_HL_Pts",
+    "5Y_Eval_Bars", "5Y_Coinc_Bars", "5Y_Coinc_Pct",
+    "5Y_Not_Coinc_Bars", "5Y_Not_Coinc_Pct", "5Y_Avg_WR_Gap", "5Y_Max_WR_Gap"
   ];
   var allRows = [headers].concat(rows);
   var range = ws.getRange(1, 1, allRows.length, headers.length);
@@ -329,12 +330,42 @@ function updateStructureSheet_(ss, payload) {
   hdr.setHorizontalAlignment("center");
   ws.setFrozenRows(1);
 
-  ws.getRange(2, 6, rows.length, 1).setNumberFormat("0%");
-  ws.getRange(2, 7, rows.length, 1).setNumberFormat("#,##0.00");
-  ws.getRange(2, 8, rows.length, 1).setNumberFormat("+#,##0.00;-#,##0.00;0.00");
-  ws.getRange(2, 9, rows.length, 1).setNumberFormat("+0.00%;-0.00%;0.00%");
-  ws.getRange(2, 10, rows.length, 1).setNumberFormat("#,##0.00");
-  ws.getRange(2, 11, rows.length, 1).setNumberFormat("+#,##0.00;-#,##0.00;0.00");
-  ws.getRange(2, 12, rows.length, 1).setNumberFormat("+0.00%;-0.00%;0.00%");
+  ws.getRange(2, 6, rows.length, 1).setNumberFormat("0.0");
+  ws.getRange(2, 7, rows.length, 2).setNumberFormat("+#,##0.00;-#,##0.00;0.00");
+  ws.getRange(2, 9, rows.length, 2).setNumberFormat("#,##0");
+  ws.getRange(2, 11, rows.length, 1).setNumberFormat("0.00%");
+  ws.getRange(2, 12, rows.length, 1).setNumberFormat("#,##0");
+  ws.getRange(2, 13, rows.length, 1).setNumberFormat("0.00%");
+  ws.getRange(2, 14, rows.length, 2).setNumberFormat("0.0");
+  ws.autoResizeColumns(1, headers.length);
+}
+
+function updateDow5yHistorySheet_(ss, payload) {
+  var rows = payload.dow5yRows || [];
+  if (rows.length === 0) return;
+
+  var ws = getOrCreateSheet_(ss, "Dow_WR_5Y_History");
+  ws.clear();
+
+  var headers = [
+    "Date_Time", "Timeframe", "Close", "Williams_R", "Dow_Trend",
+    "WR_Swings", "Coinciding", "Status", "WR_Gap_Pts",
+    "How_Far_If_Not_Coinciding", "Dist_HH_Pts", "Dist_HL_Pts"
+  ];
+  var allRows = [headers].concat(rows);
+  var range = ws.getRange(1, 1, allRows.length, headers.length);
+  range.setValues(allRows);
+
+  var hdr = ws.getRange(1, 1, 1, headers.length);
+  hdr.setBackground("#0F172A");
+  hdr.setFontColor("#FFFFFF");
+  hdr.setFontWeight("bold");
+  hdr.setHorizontalAlignment("center");
+  ws.setFrozenRows(1);
+
+  ws.getRange(2, 3, rows.length, 1).setNumberFormat("#,##0.00");
+  ws.getRange(2, 4, rows.length, 1).setNumberFormat("0.0");
+  ws.getRange(2, 9, rows.length, 1).setNumberFormat("0.0");
+  ws.getRange(2, 11, rows.length, 2).setNumberFormat("+#,##0.00;-#,##0.00;0.00");
   ws.autoResizeColumns(1, headers.length);
 }

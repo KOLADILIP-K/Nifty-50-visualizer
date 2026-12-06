@@ -7,7 +7,7 @@ import {
   getWrBoxColor,
 } from "./indicators";
 import { analyzeFiveCandles, renderFiveCandlesPng } from "./patterns";
-import { analyzeMarketStructure } from "./marketStructure";
+import { analyzeMarketStructure, scan5YearDowWrStructure } from "./marketStructure";
 import { evaluateSignalCondition } from "./signals";
 import {
   TIMEFRAME_DISPLAY_NUM,
@@ -680,64 +680,124 @@ export async function buildExcelWorkbook(params: BuildWorkbookParams): Promise<A
   }
 
   // =========================================================================
-  // 6. Dow_WR_Structure — Dow Theory HH/HL Coincidence with Williams %R
+  // 6. Dow_WR_Structure — 5-Year & Live Dow Theory HH/HL Coincidence + Gap
   // =========================================================================
   const wsStruct = workbook.addWorksheet("Dow_WR_Structure", {
     views: [{ state: "frozen", ySplit: 1 }],
     pageSetup: { orientation: "landscape", fitToPage: true, fitToWidth: 1 },
   });
   wsStruct.columns = [
-    { header: "Timeframe", key: "tf", width: 12 },
+    { header: "Timeframe", key: "tf", width: 11 },
     { header: "Dow_Trend", key: "dow", width: 22 },
-    { header: "Price_Swings", key: "pSeq", width: 28 },
-    { header: "WR_Swings", key: "wSeq", width: 28 },
-    { header: "Coincidence", key: "coinc", width: 22 },
-    { header: "Sync_Pct", key: "sync", width: 12 },
-    { header: "Last_HH_SH", key: "hhPrice", width: 14 },
+    { header: "WR_Swings", key: "wSeq", width: 26 },
+    { header: "Coinciding", key: "isCoinc", width: 12 },
+    { header: "How_Far_If_Not_Coinciding", key: "howFar", width: 42 },
+    { header: "WR_Gap_Pts", key: "wrGap", width: 13 },
     { header: "Dist_HH_Pts", key: "hhPts", width: 14 },
-    { header: "Dist_HH_Pct", key: "hhPct", width: 14 },
-    { header: "Last_HL_SL", key: "hlPrice", width: 14 },
     { header: "Dist_HL_Pts", key: "hlPts", width: 14 },
-    { header: "Dist_HL_Pct", key: "hlPct", width: 14 },
+    { header: "5Y_Eval_Bars", key: "bars5y", width: 13 },
+    { header: "5Y_Coinc_Pct", key: "cPct5y", width: 14 },
+    { header: "5Y_Not_Coinc_Pct", key: "ncPct5y", width: 16 },
+    { header: "5Y_Avg_WR_Gap", key: "avgGap5y", width: 15 },
   ];
   styleHeaderRow(wsStruct, 12);
+
+  const dow5ySummaries = TIMEFRAME_KEYS.map((tf) =>
+    scan5YearDowWrStructure(tf, seriesMap[tf].bars, seriesMap[tf].williamsR)
+  );
 
   TIMEFRAME_KEYS.forEach((tf, idx) => {
     const s = seriesMap[tf];
     const upTo = s.baseToTfIndex[endIdx] ?? Math.max(0, s.bars.length - 1);
     const ms = analyzeMarketStructure(s.bars, s.williamsR, upTo);
+    const fy = dow5ySummaries[idx];
     const dHH = ms.distFromHigherHigh;
     const dHL = ms.distFromHigherLow;
     const row = wsStruct.addRow({
       tf,
       dow: ms.dowTrend,
-      pSeq: ms.sequenceLabel,
       wSeq: ms.wrSequenceLabel,
-      coinc: ms.coincidence,
-      sync: ms.coincidenceScore / 100,
-      hhPrice: dHH ? Number(dHH.targetPrice.toFixed(2)) : null,
+      isCoinc: ms.isCoinciding ? "YES" : "NO",
+      howFar: ms.gapIfNotCoinciding.howFarText,
+      wrGap: ms.gapIfNotCoinciding.wrGapPts,
       hhPts: dHH ? Number(dHH.pointsDiff.toFixed(2)) : null,
-      hhPct: dHH ? dHH.pctDiff / 100 : null,
-      hlPrice: dHL ? Number(dHL.targetPrice.toFixed(2)) : null,
       hlPts: dHL ? Number(dHL.pointsDiff.toFixed(2)) : null,
-      hlPct: dHL ? dHL.pctDiff / 100 : null,
+      bars5y: fy.evaluatedBars,
+      cPct5y: fy.coincidingPct / 100,
+      ncPct5y: fy.notCoincidingPct / 100,
+      avgGap5y: Number(fy.avgWrGapWhenNotCoinciding.toFixed(1)),
     });
     styleBaseRow(row, 12, idx % 2 === 1);
     row.getCell("tf").alignment = { vertical: "middle", horizontal: "center" };
-    row.getCell("coinc").alignment = { vertical: "middle", horizontal: "center" };
-    row.getCell("sync").numFmt = "0%";
-    row.getCell("hhPrice").numFmt = "#,##0.00";
+    row.getCell("isCoinc").alignment = { vertical: "middle", horizontal: "center" };
+    row.getCell("howFar").alignment = { vertical: "middle", horizontal: "left" };
+    row.getCell("wrGap").numFmt = "0.0";
     row.getCell("hhPts").numFmt = "+#,##0.00;-#,##0.00;0.00";
-    row.getCell("hhPct").numFmt = "+0.00%;-0.00%;0.00%";
-    row.getCell("hlPrice").numFmt = "#,##0.00";
     row.getCell("hlPts").numFmt = "+#,##0.00;-#,##0.00;0.00";
-    row.getCell("hlPct").numFmt = "+0.00%;-0.00%;0.00%";
-    const cCell = row.getCell("coinc");
-    const isBull = ms.coincidence.includes("BULLISH");
-    const isBear = ms.coincidence.includes("BEARISH");
-    cCell.fill = isBull ? GREEN_SOFT_FILL : isBear ? RED_SOFT_FILL : AMBER_SOFT_FILL;
-    cCell.font = isBull ? GREEN_TEXT_BOLD : isBear ? RED_TEXT_BOLD : AMBER_TEXT_BOLD;
+    row.getCell("bars5y").numFmt = "#,##0";
+    row.getCell("cPct5y").numFmt = "0.00%";
+    row.getCell("ncPct5y").numFmt = "0.00%";
+    row.getCell("avgGap5y").numFmt = "0.0";
+    const cCell = row.getCell("isCoinc");
+    cCell.fill = ms.isCoinciding ? GREEN_SOFT_FILL : AMBER_SOFT_FILL;
+    cCell.font = ms.isCoinciding ? GREEN_TEXT_BOLD : AMBER_TEXT_BOLD;
   });
+
+  // =========================================================================
+  // 7. Dow_WR_5Y_History — All 5 Years Daily Coincidence & Non-Coinciding Gap
+  // =========================================================================
+  const wsDowHist = workbook.addWorksheet("Dow_WR_5Y_History", {
+    views: [{ state: "frozen", ySplit: 1 }],
+    pageSetup: { orientation: "landscape", fitToPage: true, fitToWidth: 1 },
+  });
+  wsDowHist.columns = [
+    { header: "Date_Time", key: "dt", width: 19 },
+    { header: "Timeframe", key: "tf", width: 11 },
+    { header: "Close", key: "close", width: 13 },
+    { header: "Williams_R", key: "wr", width: 12 },
+    { header: "Dow_Trend", key: "dow", width: 22 },
+    { header: "WR_Swings", key: "wrSeq", width: 16 },
+    { header: "Coinciding", key: "coinc", width: 12 },
+    { header: "Status", key: "status", width: 21 },
+    { header: "WR_Gap_Pts", key: "wrGap", width: 12 },
+    { header: "How_Far_If_Not_Coinciding", key: "howFar", width: 44 },
+    { header: "Dist_HH_Pts", key: "distHH", width: 13 },
+    { header: "Dist_HL_Pts", key: "distHL", width: 13 },
+  ];
+  styleHeaderRow(wsDowHist, 12);
+
+  let dhIdx = 0;
+  for (const fy of dow5ySummaries) {
+    for (const r of fy.dailyRows) {
+      dhIdx++;
+      const row = wsDowHist.addRow({
+        dt: r.label,
+        tf: fy.tf,
+        close: r.close,
+        wr: r.wr,
+        dow: r.dowTrend,
+        wrSeq: r.wrStructure,
+        coinc: r.isCoinciding ? "YES" : "NO",
+        status: r.coincidence,
+        wrGap: r.wrGapPts,
+        howFar: r.howFarText,
+        distHH: r.distHHPts,
+        distHL: r.distHLPts,
+      });
+      styleBaseRow(row, 12, dhIdx % 2 === 0);
+      row.getCell("tf").alignment = { vertical: "middle", horizontal: "center" };
+      row.getCell("close").numFmt = "#,##0.00";
+      row.getCell("wr").numFmt = "0.0";
+      row.getCell("wrGap").numFmt = "0.0";
+      row.getCell("distHH").numFmt = "+#,##0.00;-#,##0.00;0.00";
+      row.getCell("distHL").numFmt = "+#,##0.00;-#,##0.00;0.00";
+      row.getCell("howFar").alignment = { vertical: "middle", horizontal: "left" };
+      const cc = row.getCell("coinc");
+      cc.alignment = { vertical: "middle", horizontal: "center" };
+      cc.fill = r.isCoinciding ? GREEN_SOFT_FILL : AMBER_SOFT_FILL;
+      cc.font = r.isCoinciding ? GREEN_TEXT_BOLD : AMBER_TEXT_BOLD;
+    }
+  }
 
   onProgress?.(96, "Compressing .xlsx workbook...");
   return workbook.xlsx.writeBuffer();
