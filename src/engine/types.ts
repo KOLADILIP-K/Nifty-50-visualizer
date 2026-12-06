@@ -1,12 +1,13 @@
-export type TimeframeKey = "5m" | "15m" | "30m" | "1hr" | "1d";
+export type TimeframeKey = "5m" | "15m" | "30m" | "1hr" | "4hr" | "1d";
 
-export const TIMEFRAME_KEYS: TimeframeKey[] = ["5m", "15m", "30m", "1hr", "1d"];
+export const TIMEFRAME_KEYS: TimeframeKey[] = ["5m", "15m", "30m", "1hr", "4hr", "1d"];
 
 export const TIMEFRAME_DISPLAY_NUM: Record<TimeframeKey, string> = {
   "5m": "5",
   "15m": "15",
   "30m": "30",
   "1hr": "1hr",
+  "4hr": "4hr",
   "1d": "1d",
 };
 

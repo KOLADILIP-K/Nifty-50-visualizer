@@ -11,6 +11,7 @@ import {
   computeWilliamsRStats,
 } from "../indicators";
 import { analyzeFiveCandles } from "../patterns";
+import { analyzeMarketStructure } from "../marketStructure";
 import { buildTimeframeSeries, getSnapshotAtBaseIndex } from "../resample";
 import { evaluateSignalCondition } from "../signals";
 import { TIMEFRAME_KEYS, type BoxColor, type CandleBar, type SignalRuleConfig } from "../types";
@@ -72,12 +73,12 @@ describe("NIFTY Resampling & No-Lookahead", () => {
 });
 
 describe("Consecutive Same-Color Outer Grouping", () => {
-  it("groups all 32 (2^5) combinations into contiguous segments summing to 5", () => {
-    for (let mask = 0; mask < 32; mask++) {
+  it("groups all 64 (2^6) combinations into contiguous segments summing to 6", () => {
+    for (let mask = 0; mask < 64; mask++) {
       const cols: BoxColor[] = TIMEFRAME_KEYS.map((_, bit) => ((mask >> bit) & 1 ? "green" : "red"));
       const groups = groupConsecutiveBoxes(cols, TIMEFRAME_KEYS);
       const totalLen = groups.reduce((acc, g) => acc + g.length, 0);
-      expect(totalLen).toBe(5);
+      expect(totalLen).toBe(6);
       for (let i = 1; i < groups.length; i++) {
         expect(groups[i].color).not.toBe(groups[i - 1].color);
       }
@@ -160,6 +161,7 @@ describe("Manual Signal Rule Evaluation & Excel Workbook", () => {
       "15m": buildTimeframeSeries(sample, "15m"),
       "30m": buildTimeframeSeries(sample, "30m"),
       "1hr": buildTimeframeSeries(sample, "1hr"),
+      "4hr": buildTimeframeSeries(sample, "4hr"),
       "1d": buildTimeframeSeries(sample, "1d"),
     };
     const lastIdx = sample.length - 1;
@@ -198,6 +200,7 @@ describe("Manual Signal Rule Evaluation & Excel Workbook", () => {
         "15m": dummyPng,
         "30m": dummyPng,
         "1hr": dummyPng,
+        "4hr": dummyPng,
         "1d": dummyPng,
       },
     });
@@ -206,17 +209,18 @@ describe("Manual Signal Rule Evaluation & Excel Workbook", () => {
     await wb.xlsx.load(buf);
     const ws4 = wb.getWorksheet("Dashboard_4Row_View");
     expect(ws4).toBeDefined();
-    // Row 1: Only numbers/labels 5, 15, 30, 1hr, 1d
+    // Row 1: Only numbers/labels 5, 15, 30, 1hr, 4hr, 1d
     expect(ws4!.getRow(1).getCell(1).value).toBe(5);
     expect(ws4!.getRow(1).getCell(2).value).toBe(15);
     expect(ws4!.getRow(1).getCell(3).value).toBe(30);
     expect(ws4!.getRow(1).getCell(4).value).toBe("1hr");
-    expect(ws4!.getRow(1).getCell(5).value).toBe("1d");
+    expect(ws4!.getRow(1).getCell(5).value).toBe("4hr");
+    expect(ws4!.getRow(1).getCell(6).value).toBe("1d");
     // Row 2: Image only (cell text empty)
     expect(ws4!.getRow(2).getCell(1).value).toBeNull();
-    expect(ws4!.getImages().length).toBe(5);
-    // Row 3 & 4: All 5 timeframes (5m, 15m, 30m, 1hr, 1d) have numeric RSI & W%R
-    for (let colIdx = 1; colIdx <= 5; colIdx++) {
+    expect(ws4!.getImages().length).toBe(6);
+    // Row 3 & 4: All 6 timeframes (5m, 15m, 30m, 1hr, 4hr, 1d) have numeric RSI & W%R
+    for (let colIdx = 1; colIdx <= 6; colIdx++) {
       expect(typeof ws4!.getRow(3).getCell(colIdx).value).toBe("number");
       expect(typeof ws4!.getRow(4).getCell(colIdx).value).toBe("number");
     }
@@ -225,7 +229,9 @@ describe("Manual Signal Rule Evaluation & Excel Workbook", () => {
     expect(wb.getWorksheet("Signals_Log")).toBeDefined();
     expect(wb.getWorksheet("MTF_Aligned_Timeline")).toBeDefined();
     expect(wb.getWorksheet("5m_Data")).toBeDefined();
+    expect(wb.getWorksheet("4hr_Data")).toBeDefined();
     expect(wb.getWorksheet("1d_Data")).toBeDefined();
+    expect(wb.getWorksheet("Dow_WR_Structure")).toBeDefined();
 
     // Verify formatting (fills, number formats, borders, autoFilters)
     const wsStats = wb.getWorksheet("RSI_WR_5Y_Stats")!;
@@ -234,10 +240,10 @@ describe("Manual Signal Rule Evaluation & Excel Workbook", () => {
     expect(wsStats.getRow(2).getCell(5).numFmt).toBe("#,##0");
 
     const wsMtf = wb.getWorksheet("MTF_Aligned_Timeline")!;
-    expect(wsMtf.autoFilter).toBe("A1:R1");
+    expect(wsMtf.autoFilter).toBe("A1:U1");
     expect(wsMtf.getRow(2).getCell(2).numFmt).toBe("#,##0.00");
-    // All 5 RSI cols (8..12) and all 5 W%R cols (13..17) populated
-    for (let c = 8; c <= 17; c++) {
+    // All 6 RSI cols (9..14) and all 6 W%R cols (15..20) populated
+    for (let c = 9; c <= 20; c++) {
       expect(typeof wsMtf.getRow(wsMtf.rowCount).getCell(c).value).toBe("number");
     }
 
@@ -291,6 +297,7 @@ describe("Manual Signal Rule Evaluation & Excel Workbook", () => {
       "15m": buildTimeframeSeries(sample, "15m"),
       "30m": buildTimeframeSeries(sample, "30m"),
       "1hr": buildTimeframeSeries(sample, "1hr"),
+      "4hr": buildTimeframeSeries(sample, "4hr"),
       "1d": buildTimeframeSeries(sample, "1d"),
     };
     const lastIdx = sample.length - 1;
@@ -314,10 +321,19 @@ describe("Manual Signal Rule Evaluation & Excel Workbook", () => {
       signalLogs: [],
     });
     expect(payload.showAllRow34).toBe(true);
-    expect(payload.columns).toHaveLength(5);
-    expect(payload.statsRows.length).toBe(5 * 8);
+    expect(payload.columns).toHaveLength(6);
+    expect(payload.statsRows.length).toBe(6 * 8);
     expect(payload.mtfRows.length).toBe(10);
-    expect(payload.mtfRows[0]).toHaveLength(16);
-    expect(payload.outerGroups.reduce((s, g) => s + g.length, 0)).toBe(5);
+    expect(payload.mtfRows[0]).toHaveLength(19);
+    expect(payload.structureRows).toHaveLength(6);
+    expect(payload.outerGroups.reduce((s, g) => s + g.length, 0)).toBe(6);
+
+    const ms4h = analyzeMarketStructure(
+      seriesMap["4hr"].bars,
+      seriesMap["4hr"].williamsR,
+      seriesMap["4hr"].bars.length - 1
+    );
+    expect(ms4h.currentPrice).toBeGreaterThan(0);
+    expect(ms4h.distFromHigherHigh).not.toBeNull();
   });
 });

@@ -14,6 +14,7 @@ import {
   Upload,
 } from "lucide-react";
 import { DataInspector } from "./components/DataInspector";
+import { DowStructureStrip } from "./components/DowStructureStrip";
 import { FourRowMtfGrid, type MtfColumnData } from "./components/FourRowMtfGrid";
 import { GoogleSheetsModal } from "./components/GoogleSheetsModal";
 import { IndicatorAnalytics } from "./components/IndicatorAnalytics";
@@ -102,13 +103,14 @@ export function App() {
   const timeInputRef = useRef<HTMLInputElement | null>(null);
   const lastTriggerSignatureRef = useRef<string>("");
 
-  // Build all 5 timeframe series whenever baseBars or indicator periods change
+  // Build all 6 timeframe series whenever baseBars or indicator periods change
   const seriesMap = useMemo<Record<TimeframeKey, TimeframeSeries>>(() => {
     return {
       "5m": buildTimeframeSeries(baseBars, "5m", rsiPeriod, wrPeriod),
       "15m": buildTimeframeSeries(baseBars, "15m", rsiPeriod, wrPeriod),
       "30m": buildTimeframeSeries(baseBars, "30m", rsiPeriod, wrPeriod),
       "1hr": buildTimeframeSeries(baseBars, "1hr", rsiPeriod, wrPeriod),
+      "4hr": buildTimeframeSeries(baseBars, "4hr", rsiPeriod, wrPeriod),
       "1d": buildTimeframeSeries(baseBars, "1d", rsiPeriod, wrPeriod),
     };
   }, [baseBars, rsiPeriod, wrPeriod]);
@@ -701,6 +703,13 @@ export function App() {
           overboughtMode={overboughtMode}
           showAllRow34={showAllRow34}
           onToggleShowAllRow34={() => setShowAllRow34((v) => !v)}
+        />
+
+        {/* DOW THEORY MARKET STRUCTURE & WILLIAMS %R COINCIDENCE */}
+        <DowStructureStrip
+          seriesMap={seriesMap}
+          currentBaseIdx={safeIdx}
+          closedOnly={closedOnly}
         />
 
         {/* MANUAL RSI & WILLIAMS %R SIGNAL + SOUND ALERT */}

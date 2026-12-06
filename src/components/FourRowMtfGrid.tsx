@@ -115,7 +115,7 @@ export const FourRowMtfGrid: React.FC<FourRowMtfGridProps> = ({
           onClick={onToggleShowAllRow34}
           className="rounded-lg border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs font-medium text-slate-200 transition hover:border-slate-500 hover:bg-slate-700"
         >
-          {showAllRow34 ? "Rows 3–4: All 5 TFs" : "Rows 3–4: 5m & 15m Only"}
+          {showAllRow34 ? "Rows 3–4: All 6 TFs" : "Rows 3–4: 5m & 15m Only"}
         </button>
       </div>
 

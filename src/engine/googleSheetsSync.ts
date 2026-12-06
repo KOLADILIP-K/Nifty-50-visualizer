@@ -5,6 +5,7 @@ import {
   getRsiBoxColor,
   getWrBoxColor,
 } from "./indicators";
+import { analyzeMarketStructure } from "./marketStructure";
 import {
   TIMEFRAME_DISPLAY_NUM,
   TIMEFRAME_KEYS,
@@ -37,6 +38,7 @@ export interface GoogleSheetSyncPayload {
   statsRows: Array<[string, string, string, string, number, number, number, string]>;
   signalRows: Array<[string, string, string, number, number, string, string]>;
   mtfRows: Array<(string | number | null)[]>;
+  structureRows: Array<Array<string | number | null>>;
 }
 
 export function buildGoogleSheetsPayload(params: {
@@ -156,6 +158,27 @@ export function buildGoogleSheetsPayload(params: {
     mtfRows.push(row);
   }
 
+  const structureRows: GoogleSheetSyncPayload["structureRows"] = TIMEFRAME_KEYS.map((tf) => {
+    const s = seriesMap[tf];
+    const ms = analyzeMarketStructure(s.bars, s.williamsR, Math.max(0, s.bars.length - 1));
+    const dHH = ms.distFromHigherHigh;
+    const dHL = ms.distFromHigherLow;
+    return [
+      tf,
+      ms.dowTrend,
+      ms.sequenceLabel,
+      ms.wrSequenceLabel,
+      ms.coincidence,
+      ms.coincidenceScore / 100,
+      dHH ? Number(dHH.targetPrice.toFixed(2)) : null,
+      dHH ? Number(dHH.pointsDiff.toFixed(2)) : null,
+      dHH ? dHH.pctDiff / 100 : null,
+      dHL ? Number(dHL.targetPrice.toFixed(2)) : null,
+      dHL ? Number(dHL.pointsDiff.toFixed(2)) : null,
+      dHL ? dHL.pctDiff / 100 : null,
+    ];
+  });
+
   return {
     timestampLabel,
     showAllRow34,
@@ -165,6 +188,7 @@ export function buildGoogleSheetsPayload(params: {
     statsRows,
     signalRows,
     mtfRows,
+    structureRows,
   };
 }
 

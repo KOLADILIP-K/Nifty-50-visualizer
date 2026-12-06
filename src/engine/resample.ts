@@ -10,7 +10,8 @@ function getBucketKey(bar: CandleBar, tf: TimeframeKey): string {
 
   const { dateStr, minuteOfDay } = formatIstParts(bar.time);
   const offset = Math.max(0, minuteOfDay - NSE_OPEN_MINUTES);
-  const stepMinutes = tf === "15m" ? 15 : tf === "30m" ? 30 : 60;
+  const stepMinutes =
+    tf === "15m" ? 15 : tf === "30m" ? 30 : tf === "1hr" ? 60 : tf === "4hr" ? 240 : 60;
   const bucketIdx = Math.floor(offset / stepMinutes);
   return `${dateStr}#${bucketIdx}`;
 }
@@ -23,7 +24,8 @@ function getBucketStartTime(bar: CandleBar, tf: TimeframeKey): number {
   }
   const { dateStr, minuteOfDay } = formatIstParts(bar.time);
   const offset = Math.max(0, minuteOfDay - NSE_OPEN_MINUTES);
-  const stepMinutes = tf === "15m" ? 15 : tf === "30m" ? 30 : 60;
+  const stepMinutes =
+    tf === "15m" ? 15 : tf === "30m" ? 30 : tf === "1hr" ? 60 : tf === "4hr" ? 240 : 60;
   const bucketStartOffset = Math.floor(offset / stepMinutes) * stepMinutes;
   const totalMin = NSE_OPEN_MINUTES + bucketStartOffset;
   const hh = String(Math.floor(totalMin / 60)).padStart(2, "0");

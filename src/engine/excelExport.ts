@@ -7,6 +7,7 @@ import {
   getWrBoxColor,
 } from "./indicators";
 import { analyzeFiveCandles, renderFiveCandlesPng } from "./patterns";
+import { analyzeMarketStructure } from "./marketStructure";
 import { evaluateSignalCondition } from "./signals";
 import {
   TIMEFRAME_DISPLAY_NUM,
@@ -453,27 +454,30 @@ export async function buildExcelWorkbook(params: BuildWorkbookParams): Promise<A
     { header: "15", key: "c15", width: 12 },
     { header: "30", key: "c30", width: 12 },
     { header: "1hr", key: "c1h", width: 12 },
+    { header: "4hr", key: "c4h", width: 12 },
     { header: "1d", key: "c1d", width: 12 },
-    { header: "Outer_Confluence", key: "outer", width: 32 },
+    { header: "Outer_Confluence", key: "outer", width: 34 },
     { header: "5m_RSI", key: "rsi5", width: 11 },
     { header: "15m_RSI", key: "rsi15", width: 11 },
     { header: "30m_RSI", key: "rsi30", width: 11 },
     { header: "1hr_RSI", key: "rsi1h", width: 11 },
+    { header: "4hr_RSI", key: "rsi4h", width: 11 },
     { header: "1d_RSI", key: "rsi1d", width: 11 },
     { header: "5m_W%R", key: "wr5", width: 11 },
     { header: "15m_W%R", key: "wr15", width: 11 },
     { header: "30m_W%R", key: "wr30", width: 11 },
     { header: "1hr_W%R", key: "wr1h", width: 11 },
+    { header: "4hr_W%R", key: "wr4h", width: 11 },
     { header: "1d_W%R", key: "wr1d", width: 11 },
     { header: "Signal", key: "sig", width: 13 },
   ];
-  styleHeaderRow(wsMtf, 18);
+  styleHeaderRow(wsMtf, 21);
 
   const startIdx = scope === "full_5y" ? 0 : Math.max(0, windowStartIdx);
   const endIdx = scope === "full_5y" ? baseBars.length - 1 : Math.min(baseBars.length - 1, windowEndIdx);
 
-  const rsiKeys = ["rsi5", "rsi15", "rsi30", "rsi1h", "rsi1d"] as const;
-  const wrKeys = ["wr5", "wr15", "wr30", "wr1h", "wr1d"] as const;
+  const rsiKeys = ["rsi5", "rsi15", "rsi30", "rsi1h", "rsi4h", "rsi1d"] as const;
+  const wrKeys = ["wr5", "wr15", "wr30", "wr1h", "wr4h", "wr1d"] as const;
 
   for (let i = startIdx; i <= endIdx; i++) {
     const b = baseBars[i];
@@ -512,24 +516,27 @@ export async function buildExcelWorkbook(params: BuildWorkbookParams): Promise<A
       c15: tfCloses[1],
       c30: tfCloses[2],
       c1h: tfCloses[3],
-      c1d: tfCloses[4],
+      c4h: tfCloses[4],
+      c1d: tfCloses[5],
       outer: outerStr || "-",
       rsi5: Number.isFinite(tfRsis[0]) ? Number(tfRsis[0].toFixed(1)) : null,
       rsi15: Number.isFinite(tfRsis[1]) ? Number(tfRsis[1].toFixed(1)) : null,
       rsi30: Number.isFinite(tfRsis[2]) ? Number(tfRsis[2].toFixed(1)) : null,
       rsi1h: Number.isFinite(tfRsis[3]) ? Number(tfRsis[3].toFixed(1)) : null,
-      rsi1d: Number.isFinite(tfRsis[4]) ? Number(tfRsis[4].toFixed(1)) : null,
+      rsi4h: Number.isFinite(tfRsis[4]) ? Number(tfRsis[4].toFixed(1)) : null,
+      rsi1d: Number.isFinite(tfRsis[5]) ? Number(tfRsis[5].toFixed(1)) : null,
       wr5: Number.isFinite(tfWrs[0]) ? Number(tfWrs[0].toFixed(1)) : null,
       wr15: Number.isFinite(tfWrs[1]) ? Number(tfWrs[1].toFixed(1)) : null,
       wr30: Number.isFinite(tfWrs[2]) ? Number(tfWrs[2].toFixed(1)) : null,
       wr1h: Number.isFinite(tfWrs[3]) ? Number(tfWrs[3].toFixed(1)) : null,
-      wr1d: Number.isFinite(tfWrs[4]) ? Number(tfWrs[4].toFixed(1)) : null,
+      wr4h: Number.isFinite(tfWrs[4]) ? Number(tfWrs[4].toFixed(1)) : null,
+      wr1d: Number.isFinite(tfWrs[5]) ? Number(tfWrs[5].toFixed(1)) : null,
       sig: sigEval.triggered ? sigEval.direction : "",
     });
-    styleBaseRow(row, 18, (i - startIdx) % 2 === 1);
+    styleBaseRow(row, 21, (i - startIdx) % 2 === 1);
     row.getCell("outer").alignment = { vertical: "middle", horizontal: "left" };
 
-    const colKeys = ["c5", "c15", "c30", "c1h", "c1d"];
+    const colKeys = ["c5", "c15", "c30", "c1h", "c4h", "c1d"];
     colKeys.forEach((ck, kIdx) => {
       const cell = row.getCell(ck);
       const isG = tfCols[kIdx] === "green";
@@ -671,6 +678,66 @@ export async function buildExcelWorkbook(params: BuildWorkbookParams): Promise<A
       }
     }
   }
+
+  // =========================================================================
+  // 6. Dow_WR_Structure — Dow Theory HH/HL Coincidence with Williams %R
+  // =========================================================================
+  const wsStruct = workbook.addWorksheet("Dow_WR_Structure", {
+    views: [{ state: "frozen", ySplit: 1 }],
+    pageSetup: { orientation: "landscape", fitToPage: true, fitToWidth: 1 },
+  });
+  wsStruct.columns = [
+    { header: "Timeframe", key: "tf", width: 12 },
+    { header: "Dow_Trend", key: "dow", width: 22 },
+    { header: "Price_Swings", key: "pSeq", width: 28 },
+    { header: "WR_Swings", key: "wSeq", width: 28 },
+    { header: "Coincidence", key: "coinc", width: 22 },
+    { header: "Sync_Pct", key: "sync", width: 12 },
+    { header: "Last_HH_SH", key: "hhPrice", width: 14 },
+    { header: "Dist_HH_Pts", key: "hhPts", width: 14 },
+    { header: "Dist_HH_Pct", key: "hhPct", width: 14 },
+    { header: "Last_HL_SL", key: "hlPrice", width: 14 },
+    { header: "Dist_HL_Pts", key: "hlPts", width: 14 },
+    { header: "Dist_HL_Pct", key: "hlPct", width: 14 },
+  ];
+  styleHeaderRow(wsStruct, 12);
+
+  TIMEFRAME_KEYS.forEach((tf, idx) => {
+    const s = seriesMap[tf];
+    const upTo = s.baseToTfIndex[endIdx] ?? Math.max(0, s.bars.length - 1);
+    const ms = analyzeMarketStructure(s.bars, s.williamsR, upTo);
+    const dHH = ms.distFromHigherHigh;
+    const dHL = ms.distFromHigherLow;
+    const row = wsStruct.addRow({
+      tf,
+      dow: ms.dowTrend,
+      pSeq: ms.sequenceLabel,
+      wSeq: ms.wrSequenceLabel,
+      coinc: ms.coincidence,
+      sync: ms.coincidenceScore / 100,
+      hhPrice: dHH ? Number(dHH.targetPrice.toFixed(2)) : null,
+      hhPts: dHH ? Number(dHH.pointsDiff.toFixed(2)) : null,
+      hhPct: dHH ? dHH.pctDiff / 100 : null,
+      hlPrice: dHL ? Number(dHL.targetPrice.toFixed(2)) : null,
+      hlPts: dHL ? Number(dHL.pointsDiff.toFixed(2)) : null,
+      hlPct: dHL ? dHL.pctDiff / 100 : null,
+    });
+    styleBaseRow(row, 12, idx % 2 === 1);
+    row.getCell("tf").alignment = { vertical: "middle", horizontal: "center" };
+    row.getCell("coinc").alignment = { vertical: "middle", horizontal: "center" };
+    row.getCell("sync").numFmt = "0%";
+    row.getCell("hhPrice").numFmt = "#,##0.00";
+    row.getCell("hhPts").numFmt = "+#,##0.00;-#,##0.00;0.00";
+    row.getCell("hhPct").numFmt = "+0.00%;-0.00%;0.00%";
+    row.getCell("hlPrice").numFmt = "#,##0.00";
+    row.getCell("hlPts").numFmt = "+#,##0.00;-#,##0.00;0.00";
+    row.getCell("hlPct").numFmt = "+0.00%;-0.00%;0.00%";
+    const cCell = row.getCell("coinc");
+    const isBull = ms.coincidence.includes("BULLISH");
+    const isBear = ms.coincidence.includes("BEARISH");
+    cCell.fill = isBull ? GREEN_SOFT_FILL : isBear ? RED_SOFT_FILL : AMBER_SOFT_FILL;
+    cCell.font = isBull ? GREEN_TEXT_BOLD : isBear ? RED_TEXT_BOLD : AMBER_TEXT_BOLD;
+  });
 
   onProgress?.(96, "Compressing .xlsx workbook...");
   return workbook.xlsx.writeBuffer();

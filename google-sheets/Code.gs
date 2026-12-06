@@ -29,6 +29,7 @@ function doPost(e) {
     updateStatsSheet_(ss, payload);
     updateSignalsSheet_(ss, payload);
     updateMtfTimelineSheet_(ss, payload);
+    updateStructureSheet_(ss, payload);
 
     return ContentService
       .createTextOutput(
@@ -69,8 +70,8 @@ function updateFourRowSheet_(ss, payload) {
   var groups = payload.outerGroups || [];
   var showAllRow34 = payload.showAllRow34 !== false;
 
-  for (var c = 1; c <= 5; c++) {
-    ws.setColumnWidth(c, 150);
+  for (var c = 1; c <= cols.length; c++) {
+    ws.setColumnWidth(c, 140);
   }
   ws.setRowHeight(1, 44);
   ws.setRowHeight(2, 56);
@@ -161,7 +162,7 @@ function updateFourRowSheet_(ss, payload) {
   }
 
   // Metadata footer cleanly placed below the 4-row grid
-  var meta = ws.getRange(6, 1, 1, 5);
+  var meta = ws.getRange(6, 1, 1, Math.max(1, cols.length));
   meta.merge();
   meta.setValue(
     "Updated: " + (payload.timestampLabel || "") + " IST  |  Signal: " + (payload.signalBanner || "None")
@@ -249,9 +250,9 @@ function updateMtfTimelineSheet_(ss, payload) {
 
   var headers = [
     "Timestamp (IST)",
-    "5m Close", "15m Close", "30m Close", "1hr Close", "1d Close",
-    "5m RSI", "15m RSI", "30m RSI", "1hr RSI", "1d RSI",
-    "5m W%R", "15m W%R", "30m W%R", "1hr W%R", "1d W%R"
+    "5m Close", "15m Close", "30m Close", "1hr Close", "4hr Close", "1d Close",
+    "5m RSI", "15m RSI", "30m RSI", "1hr RSI", "4hr RSI", "1d RSI",
+    "5m W%R", "15m W%R", "30m W%R", "1hr W%R", "4hr W%R", "1d W%R"
   ];
   var allRows = [headers].concat(rows);
   var range = ws.getRange(1, 1, allRows.length, headers.length);
@@ -265,11 +266,11 @@ function updateMtfTimelineSheet_(ss, payload) {
   hdr.setHorizontalAlignment("center");
   ws.setFrozenRows(1);
 
-  ws.getRange(2, 2, rows.length, 5).setNumberFormat("#,##0.00");
-  ws.getRange(2, 7, rows.length, 10).setNumberFormat("0.0").setHorizontalAlignment("center");
+  ws.getRange(2, 2, rows.length, 6).setNumberFormat("#,##0.00");
+  ws.getRange(2, 8, rows.length, 12).setNumberFormat("0.0").setHorizontalAlignment("center");
 
-  var rsiRange = ws.getRange(2, 7, rows.length, 5);
-  var wrRange = ws.getRange(2, 12, rows.length, 5);
+  var rsiRange = ws.getRange(2, 8, rows.length, 6);
+  var wrRange = ws.getRange(2, 14, rows.length, 6);
   ws.setConditionalFormatRules([
     SpreadsheetApp.newConditionalFormatRule()
       .whenNumberGreaterThanOrEqualTo(50)
@@ -300,5 +301,40 @@ function updateMtfTimelineSheet_(ss, payload) {
       .setRanges([wrRange])
       .build(),
   ]);
+  ws.autoResizeColumns(1, headers.length);
+}
+
+function updateStructureSheet_(ss, payload) {
+  var rows = payload.structureRows || [];
+  if (rows.length === 0) return;
+
+  var ws = getOrCreateSheet_(ss, "Dow_WR_Structure");
+  ws.clear();
+
+  var headers = [
+    "Timeframe", "Dow_Trend", "Price_Swings", "WR_Swings",
+    "Coincidence", "Sync_Pct",
+    "Last_HH_SH", "Dist_HH_Pts", "Dist_HH_Pct",
+    "Last_HL_SL", "Dist_HL_Pts", "Dist_HL_Pct"
+  ];
+  var allRows = [headers].concat(rows);
+  var range = ws.getRange(1, 1, allRows.length, headers.length);
+  range.setValues(allRows);
+  range.setBorder(true, true, true, true, true, true, "#CBD5E1", SpreadsheetApp.BorderStyle.SOLID);
+
+  var hdr = ws.getRange(1, 1, 1, headers.length);
+  hdr.setBackground("#0F172A");
+  hdr.setFontColor("#FFFFFF");
+  hdr.setFontWeight("bold");
+  hdr.setHorizontalAlignment("center");
+  ws.setFrozenRows(1);
+
+  ws.getRange(2, 6, rows.length, 1).setNumberFormat("0%");
+  ws.getRange(2, 7, rows.length, 1).setNumberFormat("#,##0.00");
+  ws.getRange(2, 8, rows.length, 1).setNumberFormat("+#,##0.00;-#,##0.00;0.00");
+  ws.getRange(2, 9, rows.length, 1).setNumberFormat("+0.00%;-0.00%;0.00%");
+  ws.getRange(2, 10, rows.length, 1).setNumberFormat("#,##0.00");
+  ws.getRange(2, 11, rows.length, 1).setNumberFormat("+#,##0.00;-#,##0.00;0.00");
+  ws.getRange(2, 12, rows.length, 1).setNumberFormat("+0.00%;-0.00%;0.00%");
   ws.autoResizeColumns(1, headers.length);
 }
