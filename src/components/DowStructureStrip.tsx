@@ -100,6 +100,8 @@ export const DowStructureStrip: React.FC<DowStructureStripProps> = ({
   onJumpToTime,
 }) => {
   const [selectedTf, setSelectedTf] = useState<TimeframeKey>("5m");
+  const [histScope, setHistScope] = useState<"all_tf" | "selected_tf">("all_tf");
+  const [histView, setHistView] = useState<"daily" | "events">("daily");
   const [histFilter, setHistFilter] = useState<
     "all" | "coinciding" | "not_coinciding" | "breakout" | "breakdown" | "confluent"
   >("all");
@@ -138,45 +140,97 @@ export const DowStructureStrip: React.FC<DowStructureStripProps> = ({
 
   const filtered5yRows = useMemo(() => {
     const q = histSearch.trim().toLowerCase();
-    return active5y.dailyRows.filter((r) => {
-      if (histFilter === "coinciding" && !r.isCoinciding) return false;
-      if (histFilter === "not_coinciding" && r.isCoinciding) return false;
-      if (
-        histFilter === "breakout" &&
-        r.priceBreakoutState !== "PRICE_BREAKOUT" &&
-        r.wrBreakoutState !== "WR_BREAKOUT" &&
-        r.breakoutConfluence !== "BULLISH_CONFLUENT" &&
-        r.sessionBreakouts === 0
-      ) {
-        return false;
-      }
-      if (
-        histFilter === "breakdown" &&
-        r.priceBreakoutState !== "PRICE_BREAKDOWN" &&
-        r.wrBreakoutState !== "WR_BREAKDOWN" &&
-        r.breakoutConfluence !== "BEARISH_CONFLUENT" &&
-        r.sessionBreakdowns === 0
-      ) {
-        return false;
-      }
-      if (
-        histFilter === "confluent" &&
-        r.breakoutConfluence !== "BULLISH_CONFLUENT" &&
-        r.breakoutConfluence !== "BEARISH_CONFLUENT"
-      ) {
-        return false;
-      }
-      if (
-        q &&
-        !r.label.toLowerCase().includes(q) &&
-        !r.dowTrend.toLowerCase().includes(q) &&
-        !r.breakoutConfluence.toLowerCase().includes(q)
-      ) {
-        return false;
-      }
-      return true;
-    });
-  }, [active5y.dailyRows, histFilter, histSearch]);
+    const tfsToInclude = histScope === "all_tf" ? TIMEFRAME_KEYS : [selectedTf];
+
+    if (histView === "events") {
+      const combinedEvents = tfsToInclude
+        .flatMap((tf) => fiveYearByTf[tf].boEvents)
+        .filter((ev) => {
+          if (histFilter === "coinciding" && !ev.isCoinciding) return false;
+          if (histFilter === "not_coinciding" && ev.isCoinciding) return false;
+          if (
+            histFilter === "breakout" &&
+            ev.priceState !== "PRICE_BREAKOUT" &&
+            ev.wrState !== "WR_BREAKOUT" &&
+            ev.confluence !== "BULLISH_CONFLUENT"
+          ) {
+            return false;
+          }
+          if (
+            histFilter === "breakdown" &&
+            ev.priceState !== "PRICE_BREAKDOWN" &&
+            ev.wrState !== "WR_BREAKDOWN" &&
+            ev.confluence !== "BEARISH_CONFLUENT"
+          ) {
+            return false;
+          }
+          if (
+            histFilter === "confluent" &&
+            ev.confluence !== "BULLISH_CONFLUENT" &&
+            ev.confluence !== "BEARISH_CONFLUENT"
+          ) {
+            return false;
+          }
+          if (
+            q &&
+            !ev.label.toLowerCase().includes(q) &&
+            !ev.tf.toLowerCase().includes(q) &&
+            !ev.confluence.toLowerCase().includes(q)
+          ) {
+            return false;
+          }
+          return true;
+        })
+        .sort((a, b) => (a.dateStr === b.dateStr ? a.tf.localeCompare(b.tf) : b.dateStr.localeCompare(a.dateStr)));
+      return combinedEvents.map((ev) => ({ kind: "event" as const, tf: ev.tf, ev }));
+    }
+
+    const combinedDaily = tfsToInclude
+      .flatMap((tf) => fiveYearByTf[tf].dailyRows.map((r) => ({ tf, r })))
+      .filter(({ tf, r }) => {
+        if (histFilter === "coinciding" && !r.isCoinciding) return false;
+        if (histFilter === "not_coinciding" && r.isCoinciding) return false;
+        if (
+          histFilter === "breakout" &&
+          r.priceBreakoutState !== "PRICE_BREAKOUT" &&
+          r.wrBreakoutState !== "WR_BREAKOUT" &&
+          r.breakoutConfluence !== "BULLISH_CONFLUENT" &&
+          r.sessionBreakouts === 0
+        ) {
+          return false;
+        }
+        if (
+          histFilter === "breakdown" &&
+          r.priceBreakoutState !== "PRICE_BREAKDOWN" &&
+          r.wrBreakoutState !== "WR_BREAKDOWN" &&
+          r.breakoutConfluence !== "BEARISH_CONFLUENT" &&
+          r.sessionBreakdowns === 0
+        ) {
+          return false;
+        }
+        if (
+          histFilter === "confluent" &&
+          r.breakoutConfluence !== "BULLISH_CONFLUENT" &&
+          r.breakoutConfluence !== "BEARISH_CONFLUENT"
+        ) {
+          return false;
+        }
+        if (
+          q &&
+          !r.label.toLowerCase().includes(q) &&
+          !tf.toLowerCase().includes(q) &&
+          !r.dowTrend.toLowerCase().includes(q) &&
+          !r.breakoutConfluence.toLowerCase().includes(q)
+        ) {
+          return false;
+        }
+        return true;
+      });
+    if (histScope === "all_tf") {
+      combinedDaily.sort((a, b) => b.r.dateStr.localeCompare(a.r.dateStr));
+    }
+    return combinedDaily.map(({ tf, r }) => ({ kind: "daily" as const, tf, r }));
+  }, [fiveYearByTf, selectedTf, histScope, histView, histFilter, histSearch]);
 
   const pageSize = 15;
   const totalPages = Math.max(1, Math.ceil(filtered5yRows.length / pageSize));
@@ -794,18 +848,16 @@ export const DowStructureStrip: React.FC<DowStructureStripProps> = ({
               <th className="px-3 py-2 text-right">Coinciding</th>
               <th className="px-3 py-2 text-right">Not Coinciding</th>
               <th className="px-3 py-2 text-right">Avg W%R Gap</th>
+              <th className="px-3 py-2 text-right">5Y Local Extrema (P | W%R)</th>
               <th className="px-3 py-2 text-right">Price BO / BD</th>
               <th className="px-3 py-2 text-right">W%R BO / BD</th>
               <th className="px-3 py-2 text-right">Confluent BO / BD</th>
               <th className="px-3 py-2 text-right">Extrema Gap</th>
-              <th className="px-3 py-2 text-right">Now BO Level</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-800/70">
             {TIMEFRAME_KEYS.map((tf) => {
               const fy = fiveYearByTf[tf];
-              const live = structureByTf[tf];
-              const liveBo = live.breakout;
               return (
                 <tr
                   key={tf}
@@ -828,6 +880,11 @@ export const DowStructureStrip: React.FC<DowStructureStripProps> = ({
                   <td className="px-3 py-2 text-right font-mono text-slate-200">
                     {fy.avgWrGapWhenNotCoinciding.toFixed(1)} pts
                   </td>
+                  <td className="px-3 py-2 text-right font-mono text-[11px] text-slate-200">
+                    <span className="text-emerald-300">{fy.priceMaxCount}/{fy.priceMinCount}</span>{" "}
+                    <span className="text-slate-500">|</span>{" "}
+                    <span className="text-sky-300">{fy.wrMaxCount}/{fy.wrMinCount}</span>
+                  </td>
                   <td className="px-3 py-2 text-right font-mono text-slate-200">
                     <span className="text-emerald-400">{fy.priceBreakoutCount.toLocaleString()}</span> /{" "}
                     <span className="text-rose-400">{fy.priceBreakdownCount.toLocaleString()}</span>
@@ -843,11 +900,6 @@ export const DowStructureStrip: React.FC<DowStructureStripProps> = ({
                   <td className="px-3 py-2 text-right font-mono text-slate-300">
                     {fy.avgExtremaBarGap.toFixed(1)} bars
                   </td>
-                  <td className="px-3 py-2 text-right font-mono text-slate-200">
-                    {liveBo.priceBreakoutLevel !== null
-                      ? `${Math.round(liveBo.priceBreakoutLevel)} (${liveBo.distToPriceBreakoutPts !== null && liveBo.distToPriceBreakoutPts <= 0 ? "BO" : `${liveBo.distToPriceBreakoutPts?.toFixed(0)}p`})`
-                      : "—"}
-                  </td>
                 </tr>
               );
             })}
@@ -855,12 +907,69 @@ export const DowStructureStrip: React.FC<DowStructureStripProps> = ({
         </table>
       </div>
 
-      {/* 5-Year Historical Coincidence, Breakout/Breakdown & W%R Extrema Log (All 1,235 Days) */}
+      {/* 5-Year Historical Coincidence, No Coincidence, Local Extrema & Breakout/Breakdown Log */}
       <div className="rounded-xl border border-slate-800 bg-slate-950/75 p-3">
         <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-          <div className="text-xs font-semibold uppercase tracking-wider text-slate-300">
-            5-Year {selectedTf} Daily Dow × W%R &amp; Breakout Log ({filtered5yRows.length.toLocaleString()} trading days · Click any day to inspect)
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-xs font-semibold uppercase tracking-wider text-slate-200">
+              5-Year {histScope === "all_tf" ? "All 6 Timeframes" : selectedTf}{" "}
+              {histView === "events" ? "Exact BO/BD Bar Triggers" : "Daily Rollup"} (
+              {filtered5yRows.length.toLocaleString()} rows)
+            </span>
+            <div className="flex rounded-lg border border-slate-700 bg-slate-900 p-0.5 text-[11px]">
+              <button
+                type="button"
+                onClick={() => {
+                  setHistScope("all_tf");
+                  setHistPage(0);
+                }}
+                className={`rounded px-2 py-0.5 font-bold ${
+                  histScope === "all_tf" ? "bg-sky-600 text-white" : "text-slate-400 hover:text-slate-200"
+                }`}
+              >
+                All 6 TFs
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setHistScope("selected_tf");
+                  setHistPage(0);
+                }}
+                className={`rounded px-2 py-0.5 font-bold ${
+                  histScope === "selected_tf" ? "bg-sky-600 text-white" : "text-slate-400 hover:text-slate-200"
+                }`}
+              >
+                {selectedTf} Only
+              </button>
+            </div>
+            <div className="flex rounded-lg border border-slate-700 bg-slate-900 p-0.5 text-[11px]">
+              <button
+                type="button"
+                onClick={() => {
+                  setHistView("daily");
+                  setHistPage(0);
+                }}
+                className={`rounded px-2 py-0.5 font-bold ${
+                  histView === "daily" ? "bg-emerald-700 text-white" : "text-slate-400 hover:text-slate-200"
+                }`}
+              >
+                5Y Daily Log
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setHistView("events");
+                  setHistPage(0);
+                }}
+                className={`rounded px-2 py-0.5 font-bold ${
+                  histView === "events" ? "bg-emerald-700 text-white" : "text-slate-400 hover:text-slate-200"
+                }`}
+              >
+                5Y BO/BD Triggers
+              </button>
+            </div>
           </div>
+
           <div className="flex flex-wrap items-center gap-2">
             <div className="relative">
               <Search className="pointer-events-none absolute left-2 top-1.5 h-3.5 w-3.5 text-slate-500" />
@@ -871,8 +980,8 @@ export const DowStructureStrip: React.FC<DowStructureStripProps> = ({
                   setHistSearch(e.target.value);
                   setHistPage(0);
                 }}
-                placeholder="Date, trend, breakout..."
-                className="w-44 rounded-lg border border-slate-700 bg-slate-900 py-1 pl-7 pr-2 text-xs text-slate-100 placeholder:text-slate-500"
+                placeholder="Date, TF, breakout..."
+                className="w-40 rounded-lg border border-slate-700 bg-slate-900 py-1 pl-7 pr-2 text-xs text-slate-100 placeholder:text-slate-500"
               />
             </div>
             <select
@@ -885,11 +994,11 @@ export const DowStructureStrip: React.FC<DowStructureStripProps> = ({
               }}
               className="rounded-lg border border-slate-700 bg-slate-900 px-2 py-1 text-xs text-slate-200"
             >
-              <option value="all">All 5Y Days</option>
+              <option value="all">All 5Y Rows</option>
               <option value="coinciding">Coinciding Only</option>
-              <option value="not_coinciding">Not Coinciding Only (Gap &gt; 0)</option>
-              <option value="breakout">Breakout Days (Price / W%R BO)</option>
-              <option value="breakdown">Breakdown Days (Price / W%R BD)</option>
+              <option value="not_coinciding">No Coincidence Only (Gap &gt; 0)</option>
+              <option value="breakout">Breakout Only (Price / W%R BO)</option>
+              <option value="breakdown">Breakdown Only (Price / W%R BD)</option>
               <option value="confluent">Confluent BO / BD Only</option>
             </select>
             <div className="flex items-center gap-1 text-xs text-slate-400">
@@ -920,61 +1029,67 @@ export const DowStructureStrip: React.FC<DowStructureStripProps> = ({
           <table className="w-full text-left text-xs">
             <thead>
               <tr className="border-b border-slate-800 text-[11px] uppercase text-slate-400">
-                <th className="px-2.5 py-1.5">Date/Time</th>
-                <th className="px-2.5 py-1.5 text-right">Close</th>
-                <th className="px-2.5 py-1.5 text-right">W%R</th>
-                <th className="px-2.5 py-1.5">Dow Trend</th>
-                <th className="px-2.5 py-1.5">Coinciding?</th>
-                <th className="px-2.5 py-1.5">BO / BD Levels (Price | W%R)</th>
-                <th className="px-2.5 py-1.5">Breakout Status</th>
-                <th className="px-2.5 py-1.5 text-right">BO/BD Dist</th>
+                <th className="px-2 py-1.5">TF</th>
+                <th className="px-2 py-1.5">Date/Time</th>
+                <th className="px-2 py-1.5 text-right">Close</th>
+                <th className="px-2 py-1.5 text-right">W%R</th>
+                <th className="px-2 py-1.5">Coinciding / Gap</th>
+                <th className="px-2 py-1.5">Local Extrema (Price | W%R)</th>
+                <th className="px-2 py-1.5">BO / BD Status</th>
+                <th className="px-2 py-1.5 text-right">BO / BD Dist</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-800/60">
-              {pageRows.map((r) => {
-                const cMeta = confluenceMeta(r.breakoutConfluence);
+              {pageRows.map((item) => {
+                const rowTf = item.tf;
+                const rowData = item.kind === "daily" ? item.r : item.ev;
+                const conf = item.kind === "daily" ? item.r.breakoutConfluence : item.ev.confluence;
+                const cMeta = confluenceMeta(conf);
+                const boDist = item.kind === "daily" ? item.r.distToBreakoutPts : item.ev.distToBreakoutPts;
+                const bdDist = item.kind === "daily" ? item.r.distToBreakdownPts : item.ev.distToBreakdownPts;
                 return (
                   <tr
-                    key={r.barIndex}
-                    onClick={() => onJumpToTime(activeSeries.bars[r.barIndex]?.time ?? 0)}
+                    key={`${rowTf}-${rowData.barIndex}`}
+                    onClick={() => onJumpToTime(seriesMap[rowTf].bars[rowData.barIndex]?.time ?? 0)}
                     className="cursor-pointer transition hover:bg-slate-900"
                   >
-                    <td className="px-2.5 py-1.5 font-mono text-slate-300">{r.label}</td>
-                    <td className="px-2.5 py-1.5 text-right font-mono text-slate-200">
-                      {r.close.toLocaleString("en-IN", { maximumFractionDigits: 2 })}
+                    <td className="px-2 py-1.5 font-bold text-sky-300">{rowTf}</td>
+                    <td className="px-2 py-1.5 font-mono text-slate-300">{rowData.label}</td>
+                    <td className="px-2 py-1.5 text-right font-mono text-slate-200">
+                      {rowData.close.toLocaleString("en-IN", { maximumFractionDigits: 2 })}
                     </td>
-                    <td className="px-2.5 py-1.5 text-right font-mono text-slate-300">{r.wr.toFixed(1)}</td>
-                    <td className="px-2.5 py-1.5 font-medium text-slate-200">{r.dowTrend}</td>
-                    <td className="px-2.5 py-1.5">
-                      {r.isCoinciding ? (
+                    <td className="px-2 py-1.5 text-right font-mono text-slate-300">{rowData.wr.toFixed(1)}</td>
+                    <td className="px-2 py-1.5">
+                      {rowData.isCoinciding ? (
                         <span className="rounded bg-emerald-950 px-1.5 py-0.5 text-[10px] font-bold text-emerald-300">
-                          YES ({r.coincidence === "COINCIDING_BULLISH" ? "BULL" : "BEAR"})
+                          COINC ({rowData.coincidence === "COINCIDING_BULLISH" ? "BULL" : "BEAR"})
                         </span>
                       ) : (
                         <span className="rounded bg-amber-950 px-1.5 py-0.5 text-[10px] font-bold text-amber-300">
-                          NO ({r.wrGapPts.toFixed(1)} pts)
+                          NO COINC ({rowData.wrGapPts.toFixed(1)} pts)
                         </span>
                       )}
                     </td>
-                    <td className="px-2.5 py-1.5 font-mono text-[11px] text-slate-300">
-                      {r.priceBreakoutLevel !== null ? Math.round(r.priceBreakoutLevel) : "—"}/
-                      {r.priceBreakdownLevel !== null ? Math.round(r.priceBreakdownLevel) : "—"} |{" "}
-                      {r.wrBreakoutLevel !== null ? r.wrBreakoutLevel.toFixed(0) : "—"}/
-                      {r.wrBreakdownLevel !== null ? r.wrBreakdownLevel.toFixed(0) : "—"}
+                    <td className="px-2 py-1.5 font-mono text-[11px] text-slate-300">
+                      H:{rowData.priceBreakoutLevel !== null ? Math.round(rowData.priceBreakoutLevel) : "—"}/
+                      L:{rowData.priceBreakdownLevel !== null ? Math.round(rowData.priceBreakdownLevel) : "—"} |{" "}
+                      {rowData.wrBreakoutLevel !== null ? rowData.wrBreakoutLevel.toFixed(0) : "—"}/
+                      {rowData.wrBreakdownLevel !== null ? rowData.wrBreakdownLevel.toFixed(0) : "—"}
                     </td>
-                    <td className="px-2.5 py-1.5">
+                    <td className="px-2 py-1.5">
                       <span className={`rounded border px-1.5 py-0.5 text-[10px] font-bold ${cMeta.cls}`}>
                         {cMeta.label}
                       </span>
-                      {(r.sessionBreakouts > 0 || r.sessionBreakdowns > 0) && (
-                        <span className="ml-1 font-mono text-[10px] text-slate-400">
-                          ({r.sessionBreakouts}↑/{r.sessionBreakdowns}↓)
-                        </span>
-                      )}
+                      {item.kind === "daily" &&
+                        (item.r.sessionBreakouts > 0 || item.r.sessionBreakdowns > 0) && (
+                          <span className="ml-1 font-mono text-[10px] text-slate-400">
+                            ({item.r.sessionBreakouts}↑/{item.r.sessionBreakdowns}↓)
+                          </span>
+                        )}
                     </td>
-                    <td className="px-2.5 py-1.5 text-right font-mono text-[11px] text-slate-300">
-                      {r.distToBreakoutPts !== null ? `BO:${r.distToBreakoutPts.toFixed(0)}` : "—"} /{" "}
-                      {r.distToBreakdownPts !== null ? `BD:${r.distToBreakdownPts.toFixed(0)}` : "—"}
+                    <td className="px-2 py-1.5 text-right font-mono text-[11px] text-slate-300">
+                      {boDist !== null ? `BO:${boDist.toFixed(0)}` : "—"} /{" "}
+                      {bdDist !== null ? `BD:${bdDist.toFixed(0)}` : "—"}
                     </td>
                   </tr>
                 );

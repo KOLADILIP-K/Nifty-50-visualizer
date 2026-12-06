@@ -160,9 +160,34 @@ export interface FiveYearDowWrRow {
   priceBreakoutState: PriceBreakoutState;
   wrBreakoutState: WrBreakoutState;
   breakoutConfluence: BreakoutConfluence;
+  distToWrBreakout: number | null;
+  distToWrBreakdown: number | null;
   extremaBarGap: number | null;
   sessionBreakouts: number;
   sessionBreakdowns: number;
+}
+
+export interface FiveYearBreakoutEvent {
+  tf: TimeframeKey;
+  barIndex: number;
+  label: string;
+  dateStr: string;
+  close: number;
+  wr: number;
+  isCoinciding: boolean;
+  coincidence: CoincidenceStatus;
+  wrGapPts: number;
+  howFarText: string;
+  priceBreakoutLevel: number | null;
+  priceBreakdownLevel: number | null;
+  wrBreakoutLevel: number | null;
+  wrBreakdownLevel: number | null;
+  distToBreakoutPts: number | null;
+  distToBreakdownPts: number | null;
+  priceState: PriceBreakoutState;
+  wrState: WrBreakoutState;
+  confluence: BreakoutConfluence;
+  extremaBarGap: number | null;
 }
 
 export interface FiveYearDowWrSummary {
@@ -182,6 +207,10 @@ export interface FiveYearDowWrSummary {
   maxWrGapWhenNotCoinciding: number;
   avgDistHHPct: number;
   avgDistHLPct: number;
+  priceMaxCount: number;
+  priceMinCount: number;
+  wrMaxCount: number;
+  wrMinCount: number;
   priceBreakoutCount: number;
   priceBreakdownCount: number;
   wrBreakoutCount: number;
@@ -190,6 +219,7 @@ export interface FiveYearDowWrSummary {
   confluentBreakdownCount: number;
   avgExtremaBarGap: number;
   dailyRows: FiveYearDowWrRow[];
+  boEvents: FiveYearBreakoutEvent[];
 }
 
 function classifyHighPair(curr: number, prev: number | null): SwingKind {
@@ -936,6 +966,10 @@ export function scan5YearDowWrStructure(
   let lastWrPivotKind: WrExtremumKind | null = null;
   let lastExtremumGap: number | null = null;
 
+  let priceMaxCount = 0;
+  let priceMinCount = 0;
+  let wrMaxCount = 0;
+  let wrMinCount = 0;
   let priceBreakoutCount = 0;
   let priceBreakdownCount = 0;
   let wrBreakoutCount = 0;
@@ -954,6 +988,7 @@ export function scan5YearDowWrStructure(
   let wrLTag: SwingKind = "SL";
 
   const dailyRows: FiveYearDowWrRow[] = [];
+  const boEvents: FiveYearBreakoutEvent[] = [];
 
   for (let i = 0; i < n; i++) {
     const p = i - rightBars;
@@ -985,6 +1020,8 @@ export function scan5YearDowWrStructure(
         if (lastPivotType === "high" && lastHighPrice !== null && cand.high >= lastHighPrice) {
           lastHighPrice = prevHighPrice;
           lastHighWr = prevHighWr;
+        } else {
+          priceMaxCount++;
         }
         const wv = wrWin("high");
         hTag = classifyHighPair(cand.high, lastHighPrice);
@@ -1002,6 +1039,8 @@ export function scan5YearDowWrStructure(
         if (lastPivotType === "low" && lastLowPrice !== null && cand.low <= lastLowPrice) {
           lastLowPrice = prevLowPrice;
           lastLowWr = prevLowWr;
+        } else {
+          priceMinCount++;
         }
         const wv = wrWin("low");
         lTag = classifyLowPair(cand.low, lastLowPrice);
@@ -1022,6 +1061,8 @@ export function scan5YearDowWrStructure(
       if (wrCheck.isMax && (!wrCheck.isMin || lastWrPivotKind === "WR_MIN" || lastWrPivotKind === null)) {
         if (lastWrPivotKind === "WR_MAX" && latestIndepWrMax !== null && wrCheck.value >= latestIndepWrMax) {
           latestIndepWrMax = prevIndepWrMax;
+        } else {
+          wrMaxCount++;
         }
         prevIndepWrMax = latestIndepWrMax;
         latestIndepWrMax = Number(wrCheck.value.toFixed(1));
@@ -1033,6 +1074,8 @@ export function scan5YearDowWrStructure(
       } else if (wrCheck.isMin) {
         if (lastWrPivotKind === "WR_MIN" && latestIndepWrMin !== null && wrCheck.value <= latestIndepWrMin) {
           latestIndepWrMin = prevIndepWrMin;
+        } else {
+          wrMinCount++;
         }
         prevIndepWrMin = latestIndepWrMin;
         latestIndepWrMin = Number(wrCheck.value.toFixed(1));
@@ -1142,17 +1185,47 @@ export function scan5YearDowWrStructure(
         hlDistCount++;
       }
 
+      const distBOPts = priceBOLvl !== null ? Number((priceBOLvl - curClose).toFixed(2)) : null;
+      const distBDPts = priceBDLvl !== null ? Number((curClose - priceBDLvl).toFixed(2)) : null;
+
+      if (bo.isBreakoutEvent || bo.isBreakdownEvent) {
+        boEvents.push({
+          tf,
+          barIndex: i,
+          label: bars[i].label,
+          dateStr: bars[i].dateStr,
+          close: curClose,
+          wr: Number(curWr.toFixed(1)),
+          isCoinciding: gap.isCoinciding,
+          coincidence,
+          wrGapPts: gap.wrGapPts,
+          howFarText: gap.howFarText,
+          priceBreakoutLevel: priceBOLvl,
+          priceBreakdownLevel: priceBDLvl,
+          wrBreakoutLevel: latestIndepWrMax,
+          wrBreakdownLevel: latestIndepWrMin,
+          distToBreakoutPts: distBOPts,
+          distToBreakdownPts: distBDPts,
+          priceState: bo.priceState,
+          wrState: bo.wrState,
+          confluence: bo.confluence,
+          extremaBarGap: curGap,
+        });
+      }
+
       if (isDayEnd) {
-        const distBOPts = priceBOLvl !== null ? Number((priceBOLvl - curClose).toFixed(2)) : null;
         const distBOPct =
           priceBOLvl !== null && priceBOLvl > 0
             ? Number((((priceBOLvl - curClose) / priceBOLvl) * 100).toFixed(2))
             : null;
-        const distBDPts = priceBDLvl !== null ? Number((curClose - priceBDLvl).toFixed(2)) : null;
         const distBDPct =
           priceBDLvl !== null && priceBDLvl > 0
             ? Number((((curClose - priceBDLvl) / priceBDLvl) * 100).toFixed(2))
             : null;
+        const distWrBO =
+          latestIndepWrMax !== null ? Number((latestIndepWrMax - curWr).toFixed(1)) : null;
+        const distWrBD =
+          latestIndepWrMin !== null ? Number((curWr - latestIndepWrMin).toFixed(1)) : null;
 
         dailyRows.push({
           barIndex: i,
@@ -1181,6 +1254,8 @@ export function scan5YearDowWrStructure(
           priceBreakoutState: bo.priceState,
           wrBreakoutState: bo.wrState,
           breakoutConfluence: bo.confluence,
+          distToWrBreakout: distWrBO,
+          distToWrBreakdown: distWrBD,
           extremaBarGap: curGap,
           sessionBreakouts,
           sessionBreakdowns,
@@ -1211,6 +1286,10 @@ export function scan5YearDowWrStructure(
     maxWrGapWhenNotCoinciding,
     avgDistHHPct: hhDistCount > 0 ? hhDistSumPct / hhDistCount : 0,
     avgDistHLPct: hlDistCount > 0 ? hlDistSumPct / hlDistCount : 0,
+    priceMaxCount,
+    priceMinCount,
+    wrMaxCount,
+    wrMinCount,
     priceBreakoutCount,
     priceBreakdownCount,
     wrBreakoutCount,
@@ -1219,5 +1298,6 @@ export function scan5YearDowWrStructure(
     confluentBreakdownCount,
     avgExtremaBarGap: gapCount > 0 ? gapSum / gapCount : 0,
     dailyRows: dailyRows.reverse(),
+    boEvents: boEvents.reverse(),
   };
 }

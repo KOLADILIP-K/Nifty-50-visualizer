@@ -40,6 +40,7 @@ export interface GoogleSheetSyncPayload {
   mtfRows: Array<(string | number | null)[]>;
   structureRows: Array<Array<string | number | null>>;
   dow5yRows: Array<Array<string | number | null>>;
+  boEventRows: Array<Array<string | number | null>>;
 }
 
 export function buildGoogleSheetsPayload(params: {
@@ -199,10 +200,15 @@ export function buildGoogleSheetsPayload(params: {
       fy.wrBreakoutCount,
       fy.wrBreakdownCount,
       fy.confluentBreakoutCount + fy.confluentBreakdownCount,
+      fy.priceMaxCount,
+      fy.priceMinCount,
+      fy.wrMaxCount,
+      fy.wrMinCount,
     ];
   });
 
   const dow5yRows: GoogleSheetSyncPayload["dow5yRows"] = [];
+  const boEventRows: GoogleSheetSyncPayload["boEventRows"] = [];
   for (const fy of dow5ySummaries) {
     for (const r of fy.dailyRows) {
       dow5yRows.push([
@@ -226,6 +232,32 @@ export function buildGoogleSheetsPayload(params: {
         r.distToBreakdownPts,
         r.breakoutConfluence,
         r.extremaBarGap,
+        r.priceBreakoutState,
+        r.wrBreakoutState,
+        r.sessionBreakouts,
+        r.sessionBreakdowns,
+      ]);
+    }
+    for (const ev of fy.boEvents) {
+      boEventRows.push([
+        ev.label,
+        ev.tf,
+        ev.close,
+        ev.wr,
+        ev.isCoinciding ? "YES" : "NO",
+        ev.coincidence,
+        ev.wrGapPts,
+        ev.howFarText,
+        ev.priceBreakoutLevel,
+        ev.priceBreakdownLevel,
+        ev.wrBreakoutLevel,
+        ev.wrBreakdownLevel,
+        ev.distToBreakoutPts,
+        ev.distToBreakdownPts,
+        ev.priceState,
+        ev.wrState,
+        ev.confluence,
+        ev.extremaBarGap,
       ]);
     }
   }
@@ -241,6 +273,7 @@ export function buildGoogleSheetsPayload(params: {
     mtfRows,
     structureRows,
     dow5yRows,
+    boEventRows,
   };
 }
 

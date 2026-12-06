@@ -240,6 +240,8 @@ describe("Manual Signal Rule Evaluation & Excel Workbook", () => {
     expect(wb.getWorksheet("Dow_WR_Structure")!.columnCount).toBe(25);
     expect(wb.getWorksheet("Dow_WR_5Y_History")).toBeDefined();
     expect(wb.getWorksheet("Dow_WR_5Y_History")!.columnCount).toBe(20);
+    expect(wb.getWorksheet("5Y_BO_BD_Events")).toBeDefined();
+    expect(wb.getWorksheet("5Y_BO_BD_Events")!.columnCount).toBe(14);
 
     // Verify formatting (fills, number formats, borders, autoFilters)
     const wsStats = wb.getWorksheet("RSI_WR_5Y_Stats")!;
@@ -348,9 +350,11 @@ describe("Manual Signal Rule Evaluation & Excel Workbook", () => {
     const fy5m = scan5YearDowWrStructure("5m", sample, seriesMap["5m"].williamsR);
     expect(fy5m.evaluatedBars).toBeGreaterThan(0);
     expect(fy5m.coincidingCount + fy5m.notCoincidingCount).toBe(fy5m.evaluatedBars);
-    expect(payload.structureRows[0]).toHaveLength(28);
+    expect(payload.structureRows[0]).toHaveLength(32);
     expect(payload.dow5yRows.length).toBeGreaterThan(0);
-    expect(payload.dow5yRows[0]).toHaveLength(20);
+    expect(payload.dow5yRows[0]).toHaveLength(24);
+    expect(payload.boEventRows.length).toBeGreaterThan(0);
+    expect(payload.boEventRows[0]).toHaveLength(18);
   });
 
   it("detects independent W%R local maxima/minima and breakout/breakdown levels across all 6 timeframes with zero lookahead", () => {

@@ -879,6 +879,64 @@ export async function buildExcelWorkbook(params: BuildWorkbookParams): Promise<A
     }
   }
 
+  // =========================================================================
+  // 8. 5Y_BO_BD_Events — Exact 5-Year Breakout & Breakdown Triggers (All 6 TFs)
+  // =========================================================================
+  const wsEvents = workbook.addWorksheet("5Y_BO_BD_Events", {
+    views: [{ state: "frozen", ySplit: 1 }],
+    pageSetup: { orientation: "landscape", fitToPage: true, fitToWidth: 1 },
+  });
+  wsEvents.columns = [
+    { header: "Date_Time", key: "dt", width: 19 },
+    { header: "Timeframe", key: "tf", width: 11 },
+    { header: "Close", key: "close", width: 13 },
+    { header: "Williams_R", key: "wr", width: 12 },
+    { header: "Coinciding", key: "coinc", width: 12 },
+    { header: "How_Far_If_Not_Coinciding", key: "howFar", width: 42 },
+    { header: "Price_Local_Max_BO", key: "pBO", width: 17 },
+    { header: "Price_Local_Min_BD", key: "pBD", width: 17 },
+    { header: "WR_Local_Max_BO", key: "wBO", width: 15 },
+    { header: "WR_Local_Min_BD", key: "wBD", width: 15 },
+    { header: "Price_State", key: "pState", width: 17 },
+    { header: "WR_State", key: "wState", width: 15 },
+    { header: "Breakout_Confluence", key: "conf", width: 20 },
+    { header: "Extrema_Bar_Gap", key: "gap", width: 15 },
+  ];
+  styleHeaderRow(wsEvents, 14);
+
+  let evIdx = 0;
+  for (const fy of dow5ySummaries) {
+    for (const ev of fy.boEvents) {
+      evIdx++;
+      const row = wsEvents.addRow({
+        dt: ev.label,
+        tf: ev.tf,
+        close: ev.close,
+        wr: ev.wr,
+        coinc: ev.isCoinciding ? "YES" : "NO",
+        howFar: ev.howFarText,
+        pBO: ev.priceBreakoutLevel,
+        pBD: ev.priceBreakdownLevel,
+        wBO: ev.wrBreakoutLevel,
+        wBD: ev.wrBreakdownLevel,
+        pState: ev.priceState,
+        wState: ev.wrState,
+        conf: ev.confluence,
+        gap: ev.extremaBarGap,
+      });
+      styleBaseRow(row, 14, evIdx % 2 === 0);
+      row.getCell("tf").alignment = { vertical: "middle", horizontal: "center" };
+      row.getCell("close").numFmt = "#,##0.00";
+      row.getCell("wr").numFmt = "0.0";
+      row.getCell("pBO").numFmt = "#,##0.00";
+      row.getCell("pBD").numFmt = "#,##0.00";
+      row.getCell("wBO").numFmt = "0.0";
+      row.getCell("wBD").numFmt = "0.0";
+      row.getCell("gap").numFmt = "#,##0";
+      row.getCell("howFar").alignment = { vertical: "middle", horizontal: "left" };
+    }
+  }
+
   onProgress?.(96, "Compressing .xlsx workbook...");
   return workbook.xlsx.writeBuffer();
 }
