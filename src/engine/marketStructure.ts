@@ -49,6 +49,64 @@ export interface NotCoincidingGap {
   directionNeeded: "UP" | "DOWN" | "ALIGNED";
 }
 
+export type WrExtremumKind = "WR_MAX" | "WR_MIN";
+
+export interface WrLocalExtremum {
+  index: number;
+  label: string;
+  kind: WrExtremumKind;
+  value: number;
+  wrTag: SwingKind;
+  nearestPricePivotIdx: number | null;
+  extremaBarGap: number | null;
+}
+
+export type PriceBreakoutState =
+  | "PRICE_BREAKOUT"
+  | "PRICE_BREAKDOWN"
+  | "ABOVE_RESISTANCE"
+  | "BELOW_SUPPORT"
+  | "INSIDE_RANGE";
+
+export type WrBreakoutState =
+  | "WR_BREAKOUT"
+  | "WR_BREAKDOWN"
+  | "ABOVE_WR_MAX"
+  | "BELOW_WR_MIN"
+  | "INSIDE_RANGE";
+
+export type BreakoutConfluence =
+  | "BULLISH_CONFLUENT"
+  | "BEARISH_CONFLUENT"
+  | "PRICE_ONLY_BO"
+  | "PRICE_ONLY_BD"
+  | "WR_ONLY_BO"
+  | "WR_ONLY_BD"
+  | "RANGE_BOUND";
+
+export interface BreakoutLevelsSnapshot {
+  latestPriceMax: { index: number; label: string; price: number } | null;
+  latestPriceMin: { index: number; label: string; price: number } | null;
+  latestWrMax: WrLocalExtremum | null;
+  latestWrMin: WrLocalExtremum | null;
+  priceBreakoutLevel: number | null;
+  priceBreakdownLevel: number | null;
+  wrBreakoutLevel: number | null;
+  wrBreakdownLevel: number | null;
+  distToPriceBreakoutPts: number | null;
+  distToPriceBreakoutPct: number | null;
+  distToPriceBreakdownPts: number | null;
+  distToPriceBreakdownPct: number | null;
+  distToWrBreakout: number | null;
+  distToWrBreakdown: number | null;
+  extremaBarGap: number | null;
+  priceState: PriceBreakoutState;
+  wrState: WrBreakoutState;
+  confluence: BreakoutConfluence;
+  isBreakoutEvent: boolean;
+  isBreakdownEvent: boolean;
+}
+
 export interface MarketStructureSnapshot {
   currentIndex: number;
   currentLabel: string;
@@ -71,6 +129,8 @@ export interface MarketStructureSnapshot {
   distFromHigherHigh: DistanceMetric | null;
   distFromHigherLow: DistanceMetric | null;
   pivots: SwingPivot[];
+  wrExtrema: WrLocalExtremum[];
+  breakout: BreakoutLevelsSnapshot;
 }
 
 export interface FiveYearDowWrRow {
@@ -89,6 +149,20 @@ export interface FiveYearDowWrRow {
   distHHPct: number | null;
   distHLPts: number | null;
   distHLPct: number | null;
+  priceBreakoutLevel: number | null;
+  priceBreakdownLevel: number | null;
+  wrBreakoutLevel: number | null;
+  wrBreakdownLevel: number | null;
+  distToBreakoutPts: number | null;
+  distToBreakoutPct: number | null;
+  distToBreakdownPts: number | null;
+  distToBreakdownPct: number | null;
+  priceBreakoutState: PriceBreakoutState;
+  wrBreakoutState: WrBreakoutState;
+  breakoutConfluence: BreakoutConfluence;
+  extremaBarGap: number | null;
+  sessionBreakouts: number;
+  sessionBreakdowns: number;
 }
 
 export interface FiveYearDowWrSummary {
@@ -108,6 +182,13 @@ export interface FiveYearDowWrSummary {
   maxWrGapWhenNotCoinciding: number;
   avgDistHHPct: number;
   avgDistHLPct: number;
+  priceBreakoutCount: number;
+  priceBreakdownCount: number;
+  wrBreakoutCount: number;
+  wrBreakdownCount: number;
+  confluentBreakoutCount: number;
+  confluentBreakdownCount: number;
+  avgExtremaBarGap: number;
   dailyRows: FiveYearDowWrRow[];
 }
 
@@ -259,6 +340,283 @@ function classifyDowTrend(hTag: SwingKind | undefined, lTag: SwingKind | undefin
   return hTag === "HH" || lTag === "HL" ? "UPTREND (HH+HL)" : "DOWNTREND (LH+LL)";
 }
 
+function isWrLocalPivot(
+  williamsR: Float64Array,
+  p: number,
+  leftBars: number,
+  rightBars: number,
+  maxIdx: number
+): { isMax: boolean; isMin: boolean; value: number } {
+  const val = p >= 0 && p <= maxIdx ? williamsR[p] : Number.NaN;
+  if (!Number.isFinite(val)) return { isMax: false, isMin: false, value: val };
+
+  let isMax = true;
+  let isMin = true;
+  let hasStrictlyLower = false;
+  let hasStrictlyHigher = false;
+  let finiteNeighbors = 0;
+
+  const endK = Math.min(maxIdx, p + rightBars);
+  for (let k = p - leftBars; k <= endK; k++) {
+    if (k === p || k < 0) continue;
+    const nk = williamsR[k];
+    if (!Number.isFinite(nk)) continue;
+    finiteNeighbors++;
+    if (k > p) {
+      // Strictly beat right neighbors to fire once on trailing edge of flat plateaus
+      if (nk >= val) isMax = false;
+      if (nk <= val) isMin = false;
+    } else {
+      if (nk > val) isMax = false;
+      if (nk < val) isMin = false;
+    }
+    if (nk < val) hasStrictlyLower = true;
+    if (nk > val) hasStrictlyHigher = true;
+    if (!isMax && !isMin) break;
+  }
+
+  return {
+    isMax: isMax && finiteNeighbors > 0 && hasStrictlyLower,
+    isMin: isMin && finiteNeighbors > 0 && hasStrictlyHigher,
+    value: val,
+  };
+}
+
+/**
+ * Independently detects causal local maxima and local minima on the Williams %R
+ * oscillator up to `upToIdx`, pairing each with the nearest matching-polarity Price pivot.
+ */
+export function detectWrLocalExtrema(
+  bars: CandleBar[],
+  williamsR: Float64Array,
+  upToIdx: number,
+  pricePivots: SwingPivot[] = [],
+  leftBars = 3,
+  rightBars = 2,
+  lookbackWindow = 220
+): WrLocalExtremum[] {
+  const safeEnd = Math.min(bars.length - 1, Math.max(0, upToIdx));
+  if (safeEnd < leftBars + rightBars) return [];
+
+  const scanStart = Math.max(leftBars, safeEnd - lookbackWindow);
+  const maxConfirmIdx = safeEnd - rightBars;
+  const raw: Array<{ index: number; kind: WrExtremumKind; value: number }> = [];
+
+  for (let p = scanStart; p <= maxConfirmIdx; p++) {
+    const check = isWrLocalPivot(williamsR, p, leftBars, rightBars, safeEnd);
+    if (check.isMax) raw.push({ index: p, kind: "WR_MAX", value: check.value });
+    if (check.isMin) raw.push({ index: p, kind: "WR_MIN", value: check.value });
+  }
+
+  const alternating: typeof raw = [];
+  for (const rv of raw) {
+    const prev = alternating[alternating.length - 1];
+    if (!prev || prev.kind !== rv.kind) {
+      alternating.push(rv);
+    } else if (rv.kind === "WR_MAX" && rv.value >= prev.value) {
+      alternating[alternating.length - 1] = rv;
+    } else if (rv.kind === "WR_MIN" && rv.value <= prev.value) {
+      alternating[alternating.length - 1] = rv;
+    }
+  }
+
+  let prevMax: number | null = null;
+  let prevMin: number | null = null;
+
+  return alternating.map((rv) => {
+    let wrTag: SwingKind;
+    if (rv.kind === "WR_MAX") {
+      wrTag = classifyHighPair(rv.value, prevMax);
+      prevMax = rv.value;
+    } else {
+      wrTag = classifyLowPair(rv.value, prevMin);
+      prevMin = rv.value;
+    }
+
+    const matchType = rv.kind === "WR_MAX" ? "high" : "low";
+    let nearestIdx: number | null = null;
+    let minGap: number | null = null;
+    for (const pp of pricePivots) {
+      if (pp.type !== matchType) continue;
+      const g = Math.abs(rv.index - pp.index);
+      if (minGap === null || g < minGap) {
+        minGap = g;
+        nearestIdx = pp.index;
+      }
+    }
+
+    return {
+      index: rv.index,
+      label: bars[rv.index]?.label ?? "",
+      kind: rv.kind,
+      value: Number(rv.value.toFixed(1)),
+      wrTag,
+      nearestPricePivotIdx: nearestIdx,
+      extremaBarGap: minGap,
+    };
+  });
+}
+
+function classifyBreakoutStates(
+  curClose: number,
+  prevClose: number,
+  curWr: number,
+  prevWr: number,
+  priceBO: number | null,
+  priceBD: number | null,
+  wrBO: number | null,
+  wrBD: number | null
+): {
+  priceState: PriceBreakoutState;
+  wrState: WrBreakoutState;
+  confluence: BreakoutConfluence;
+  isBreakoutEvent: boolean;
+  isBreakdownEvent: boolean;
+} {
+  let priceState: PriceBreakoutState = "INSIDE_RANGE";
+  if (priceBO !== null && curClose > priceBO) {
+    priceState = prevClose <= priceBO ? "PRICE_BREAKOUT" : "ABOVE_RESISTANCE";
+  } else if (priceBD !== null && curClose < priceBD) {
+    priceState = prevClose >= priceBD ? "PRICE_BREAKDOWN" : "BELOW_SUPPORT";
+  }
+
+  let wrState: WrBreakoutState = "INSIDE_RANGE";
+  if (Number.isFinite(curWr)) {
+    const safePrevWr = Number.isFinite(prevWr) ? prevWr : curWr;
+    if (wrBO !== null && curWr > wrBO) {
+      wrState = safePrevWr <= wrBO ? "WR_BREAKOUT" : "ABOVE_WR_MAX";
+    } else if (wrBD !== null && curWr < wrBD) {
+      wrState = safePrevWr >= wrBD ? "WR_BREAKDOWN" : "BELOW_WR_MIN";
+    }
+  }
+
+  const isPriceBO = priceState === "PRICE_BREAKOUT";
+  const isPriceAbove = isPriceBO || priceState === "ABOVE_RESISTANCE";
+  const isWrBO = wrState === "WR_BREAKOUT";
+  const isWrAbove = isWrBO || wrState === "ABOVE_WR_MAX";
+
+  const isPriceBD = priceState === "PRICE_BREAKDOWN";
+  const isPriceBelow = isPriceBD || priceState === "BELOW_SUPPORT";
+  const isWrBD = wrState === "WR_BREAKDOWN";
+  const isWrBelow = isWrBD || wrState === "BELOW_WR_MIN";
+
+  let confluence: BreakoutConfluence = "RANGE_BOUND";
+  if ((isPriceBO && isWrAbove) || (isWrBO && isPriceAbove)) {
+    confluence = "BULLISH_CONFLUENT";
+  } else if ((isPriceBD && isWrBelow) || (isWrBD && isPriceBelow)) {
+    confluence = "BEARISH_CONFLUENT";
+  } else if (isPriceBO) {
+    confluence = "PRICE_ONLY_BO";
+  } else if (isPriceBD) {
+    confluence = "PRICE_ONLY_BD";
+  } else if (isWrBO) {
+    confluence = "WR_ONLY_BO";
+  } else if (isWrBD) {
+    confluence = "WR_ONLY_BD";
+  }
+
+  return {
+    priceState,
+    wrState,
+    confluence,
+    isBreakoutEvent: isPriceBO || isWrBO || confluence === "BULLISH_CONFLUENT",
+    isBreakdownEvent: isPriceBD || isWrBD || confluence === "BEARISH_CONFLUENT",
+  };
+}
+
+/**
+ * Evaluates active Price & Williams %R Breakout/Breakdown levels, distances, and
+ * cross confluence at bar `upToIdx`.
+ */
+export function evaluateBreakoutLevels(
+  bars: CandleBar[],
+  williamsR: Float64Array,
+  pricePivots: SwingPivot[],
+  wrExtrema: WrLocalExtremum[],
+  upToIdx: number
+): BreakoutLevelsSnapshot {
+  const safeEnd = Math.min(bars.length - 1, Math.max(0, upToIdx));
+  const curBar = bars[safeEnd];
+  const prevBar = safeEnd > 0 ? bars[safeEnd - 1] : curBar;
+  const curWr = safeEnd < williamsR.length ? williamsR[safeEnd] : Number.NaN;
+  const prevWr = safeEnd > 0 && safeEnd - 1 < williamsR.length ? williamsR[safeEnd - 1] : curWr;
+
+  const pHighs = pricePivots.filter((p) => p.type === "high");
+  const pLows = pricePivots.filter((p) => p.type === "low");
+  const lastPHigh = pHighs.length > 0 ? pHighs[pHighs.length - 1] : null;
+  const lastPLow = pLows.length > 0 ? pLows[pLows.length - 1] : null;
+
+  const wMaxes = wrExtrema.filter((e) => e.kind === "WR_MAX");
+  const wMins = wrExtrema.filter((e) => e.kind === "WR_MIN");
+  const latestWrMax = wMaxes.length > 0 ? wMaxes[wMaxes.length - 1] : null;
+  const latestWrMin = wMins.length > 0 ? wMins[wMins.length - 1] : null;
+
+  const priceBreakoutLevel = lastPHigh ? Number(lastPHigh.price.toFixed(2)) : null;
+  const priceBreakdownLevel = lastPLow ? Number(lastPLow.price.toFixed(2)) : null;
+  const wrBreakoutLevel = latestWrMax ? latestWrMax.value : null;
+  const wrBreakdownLevel = latestWrMin ? latestWrMin.value : null;
+
+  const curClose = curBar?.close ?? 0;
+  const distToPriceBreakoutPts =
+    priceBreakoutLevel !== null ? Number((priceBreakoutLevel - curClose).toFixed(2)) : null;
+  const distToPriceBreakoutPct =
+    priceBreakoutLevel !== null && priceBreakoutLevel > 0
+      ? Number((((priceBreakoutLevel - curClose) / priceBreakoutLevel) * 100).toFixed(2))
+      : null;
+  const distToPriceBreakdownPts =
+    priceBreakdownLevel !== null ? Number((curClose - priceBreakdownLevel).toFixed(2)) : null;
+  const distToPriceBreakdownPct =
+    priceBreakdownLevel !== null && priceBreakdownLevel > 0
+      ? Number((((curClose - priceBreakdownLevel) / priceBreakdownLevel) * 100).toFixed(2))
+      : null;
+
+  const distToWrBreakout =
+    wrBreakoutLevel !== null && Number.isFinite(curWr)
+      ? Number((wrBreakoutLevel - curWr).toFixed(1))
+      : null;
+  const distToWrBreakdown =
+    wrBreakdownLevel !== null && Number.isFinite(curWr)
+      ? Number((curWr - wrBreakdownLevel).toFixed(1))
+      : null;
+
+  const lastWrAny = wrExtrema.length > 0 ? wrExtrema[wrExtrema.length - 1] : null;
+  const extremaBarGap = lastWrAny ? lastWrAny.extremaBarGap : null;
+
+  const states = classifyBreakoutStates(
+    curClose,
+    prevBar?.close ?? curClose,
+    curWr,
+    prevWr,
+    priceBreakoutLevel,
+    priceBreakdownLevel,
+    wrBreakoutLevel,
+    wrBreakdownLevel
+  );
+
+  return {
+    latestPriceMax: lastPHigh
+      ? { index: lastPHigh.index, label: lastPHigh.label, price: lastPHigh.price }
+      : null,
+    latestPriceMin: lastPLow
+      ? { index: lastPLow.index, label: lastPLow.label, price: lastPLow.price }
+      : null,
+    latestWrMax,
+    latestWrMin,
+    priceBreakoutLevel,
+    priceBreakdownLevel,
+    wrBreakoutLevel,
+    wrBreakdownLevel,
+    distToPriceBreakoutPts,
+    distToPriceBreakoutPct,
+    distToPriceBreakdownPts,
+    distToPriceBreakdownPct,
+    distToWrBreakout,
+    distToWrBreakdown,
+    extremaBarGap,
+    ...states,
+  };
+}
+
 /**
  * Analyzes Dow Theory Market Structure (HH/HL/LH/LL) and coinciding
  * Williams %R swing structure up to `upToIdx` with zero future lookahead.
@@ -303,6 +661,29 @@ export function analyzeMarketStructure(
       distFromHigherHigh: null,
       distFromHigherLow: null,
       pivots: [],
+      wrExtrema: [],
+      breakout: {
+        latestPriceMax: null,
+        latestPriceMin: null,
+        latestWrMax: null,
+        latestWrMin: null,
+        priceBreakoutLevel: null,
+        priceBreakdownLevel: null,
+        wrBreakoutLevel: null,
+        wrBreakdownLevel: null,
+        distToPriceBreakoutPts: null,
+        distToPriceBreakoutPct: null,
+        distToPriceBreakdownPts: null,
+        distToPriceBreakdownPct: null,
+        distToWrBreakout: null,
+        distToWrBreakdown: null,
+        extremaBarGap: null,
+        priceState: "INSIDE_RANGE",
+        wrState: "INSIDE_RANGE",
+        confluence: "RANGE_BOUND",
+        isBreakoutEvent: false,
+        isBreakdownEvent: false,
+      },
     };
   }
 
@@ -465,6 +846,17 @@ export function analyzeMarketStructure(
   const wrSequenceLabel =
     recentTagged.length > 0 ? recentTagged.map((p) => p.wrTag).join(" -> ") : "-";
 
+  const wrExtrema = detectWrLocalExtrema(
+    bars,
+    williamsR,
+    safeEnd,
+    pivots,
+    leftBars,
+    rightBars,
+    lookbackWindow
+  );
+  const breakout = evaluateBreakoutLevels(bars, williamsR, pivots, wrExtrema, safeEnd);
+
   return {
     currentIndex: safeEnd,
     currentLabel: curBar.label,
@@ -487,6 +879,8 @@ export function analyzeMarketStructure(
     distFromHigherHigh: buildDistance(curBar.close, curWr, safeEnd, lastHigherHigh, true),
     distFromHigherLow: buildDistance(curBar.close, curWr, safeEnd, lastHigherLow, false),
     pivots,
+    wrExtrema,
+    breakout,
   };
 }
 
@@ -524,11 +918,34 @@ export function scan5YearDowWrStructure(
   let lastLowPrice: number | null = null;
   let lastHHPrice: number | null = null;
   let lastHLPrice: number | null = null;
+  let lastPriceHighIdx: number | null = null;
+  let lastPriceLowIdx: number | null = null;
 
   let prevHighWr: number | null = null;
   let lastHighWr: number | null = null;
   let prevLowWr: number | null = null;
   let lastLowWr: number | null = null;
+
+  // Independent W%R local maxima & local minima tracking
+  let latestIndepWrMax: number | null = null;
+  let latestIndepWrMin: number | null = null;
+  let prevIndepWrMax: number | null = null;
+  let prevIndepWrMin: number | null = null;
+  let lastIndepWrMaxIdx: number | null = null;
+  let lastIndepWrMinIdx: number | null = null;
+  let lastWrPivotKind: WrExtremumKind | null = null;
+  let lastExtremumGap: number | null = null;
+
+  let priceBreakoutCount = 0;
+  let priceBreakdownCount = 0;
+  let wrBreakoutCount = 0;
+  let wrBreakdownCount = 0;
+  let confluentBreakoutCount = 0;
+  let confluentBreakdownCount = 0;
+  let gapSum = 0;
+  let gapCount = 0;
+  let sessionBreakouts = 0;
+  let sessionBreakdowns = 0;
 
   let lastPivotType: "high" | "low" | null = null;
   let hTag: SwingKind | undefined;
@@ -564,69 +981,93 @@ export function scan5YearDowWrStructure(
         return best;
       };
 
-      const acceptHigh = () => {
+      if (isHigh && (!isLow || lastPivotType === "low" || lastPivotType === null)) {
+        if (lastPivotType === "high" && lastHighPrice !== null && cand.high >= lastHighPrice) {
+          lastHighPrice = prevHighPrice;
+          lastHighWr = prevHighWr;
+        }
         const wv = wrWin("high");
         hTag = classifyHighPair(cand.high, lastHighPrice);
         wrHTag = classifyHighPair(wv, lastHighWr);
         prevHighPrice = lastHighPrice;
         lastHighPrice = cand.high;
+        lastPriceHighIdx = p;
         if (hTag === "HH" || lastHHPrice === null) lastHHPrice = cand.high;
         if (Number.isFinite(wv)) {
           prevHighWr = lastHighWr;
           lastHighWr = wv;
         }
         lastPivotType = "high";
-      };
-
-      const acceptLow = () => {
+      } else if (isLow) {
+        if (lastPivotType === "low" && lastLowPrice !== null && cand.low <= lastLowPrice) {
+          lastLowPrice = prevLowPrice;
+          lastLowWr = prevLowWr;
+        }
         const wv = wrWin("low");
         lTag = classifyLowPair(cand.low, lastLowPrice);
         wrLTag = classifyLowPair(wv, lastLowWr);
         prevLowPrice = lastLowPrice;
         lastLowPrice = cand.low;
+        lastPriceLowIdx = p;
         if (lTag === "HL" || lastHLPrice === null) lastHLPrice = cand.low;
         if (Number.isFinite(wv)) {
           prevLowWr = lastLowWr;
           lastLowWr = wv;
         }
         lastPivotType = "low";
-      };
+      }
 
-      if (isHigh && (!isLow || lastPivotType === "low" || lastPivotType === null)) {
-        if (lastPivotType === "high" && lastHighPrice !== null && cand.high >= lastHighPrice) {
-          lastHighPrice = prevHighPrice;
-          lastHighWr = prevHighWr;
+      // Independent W%R local maxima / local minima
+      const wrCheck = isWrLocalPivot(williamsR, p, leftBars, rightBars, i);
+      if (wrCheck.isMax && (!wrCheck.isMin || lastWrPivotKind === "WR_MIN" || lastWrPivotKind === null)) {
+        if (lastWrPivotKind === "WR_MAX" && latestIndepWrMax !== null && wrCheck.value >= latestIndepWrMax) {
+          latestIndepWrMax = prevIndepWrMax;
         }
-        acceptHigh();
-      } else if (isLow) {
-        if (lastPivotType === "low" && lastLowPrice !== null && cand.low <= lastLowPrice) {
-          lastLowPrice = prevLowPrice;
-          lastLowWr = prevLowWr;
+        prevIndepWrMax = latestIndepWrMax;
+        latestIndepWrMax = Number(wrCheck.value.toFixed(1));
+        lastIndepWrMaxIdx = p;
+        lastWrPivotKind = "WR_MAX";
+        if (lastPriceHighIdx !== null) {
+          lastExtremumGap = Math.abs(p - lastPriceHighIdx);
         }
-        acceptLow();
+      } else if (wrCheck.isMin) {
+        if (lastWrPivotKind === "WR_MIN" && latestIndepWrMin !== null && wrCheck.value <= latestIndepWrMin) {
+          latestIndepWrMin = prevIndepWrMin;
+        }
+        prevIndepWrMin = latestIndepWrMin;
+        latestIndepWrMin = Number(wrCheck.value.toFixed(1));
+        lastIndepWrMinIdx = p;
+        lastWrPivotKind = "WR_MIN";
+        if (lastPriceLowIdx !== null) {
+          lastExtremumGap = Math.abs(p - lastPriceLowIdx);
+        }
       }
     }
 
     const dowTrend = classifyDowTrend(hTag, lTag);
     const curWr = i < williamsR.length ? williamsR[i] : Number.NaN;
+    const prevWr = i > 0 && i - 1 < williamsR.length ? williamsR[i - 1] : curWr;
     const isDayEnd = i === n - 1 || bars[i + 1].dateStr !== bars[i].dateStr;
 
     if (dowTrend !== "WARMUP" && Number.isFinite(curWr)) {
       evaluatedBars++;
+      const curClose = bars[i].close;
+      const prevClose = i > 0 ? bars[i - 1].close : curClose;
+
       const coincidence = evaluateStateAtBar(
         dowTrend,
         hTag,
         lTag,
         wrHTag,
         wrLTag,
-        bars[i].close,
+        curClose,
         lastLowPrice
       );
       const gap = computeNotCoincidingGap(
         coincidence,
         dowTrend,
         curWr,
-        bars[i].close,
+        curClose,
         lastHighPrice,
         lastLowPrice,
         prevHighWr,
@@ -652,12 +1093,45 @@ export function scan5YearDowWrStructure(
         if (gap.wrGapPts > maxWrGapWhenNotCoinciding) maxWrGapWhenNotCoinciding = gap.wrGapPts;
       }
 
-      const distHHPts = lastHHPrice !== null ? bars[i].close - lastHHPrice : null;
+      const priceBOLvl = lastHighPrice !== null ? Number(lastHighPrice.toFixed(2)) : null;
+      const priceBDLvl = lastLowPrice !== null ? Number(lastLowPrice.toFixed(2)) : null;
+      const bo = classifyBreakoutStates(
+        curClose,
+        prevClose,
+        curWr,
+        prevWr,
+        priceBOLvl,
+        priceBDLvl,
+        latestIndepWrMax,
+        latestIndepWrMin
+      );
+
+      if (bo.priceState === "PRICE_BREAKOUT") priceBreakoutCount++;
+      if (bo.priceState === "PRICE_BREAKDOWN") priceBreakdownCount++;
+      if (bo.wrState === "WR_BREAKOUT") wrBreakoutCount++;
+      if (bo.wrState === "WR_BREAKDOWN") wrBreakdownCount++;
+      if (bo.confluence === "BULLISH_CONFLUENT") confluentBreakoutCount++;
+      if (bo.confluence === "BEARISH_CONFLUENT") confluentBreakdownCount++;
+      if (bo.isBreakoutEvent) sessionBreakouts++;
+      if (bo.isBreakdownEvent) sessionBreakdowns++;
+
+      const curGap =
+        lastWrPivotKind === "WR_MAX" && lastIndepWrMaxIdx !== null && lastPriceHighIdx !== null
+          ? Math.abs(lastIndepWrMaxIdx - lastPriceHighIdx)
+          : lastWrPivotKind === "WR_MIN" && lastIndepWrMinIdx !== null && lastPriceLowIdx !== null
+            ? Math.abs(lastIndepWrMinIdx - lastPriceLowIdx)
+            : lastExtremumGap;
+      if (curGap !== null) {
+        gapSum += curGap;
+        gapCount++;
+      }
+
+      const distHHPts = lastHHPrice !== null ? curClose - lastHHPrice : null;
       const distHHPct =
-        lastHHPrice !== null && lastHHPrice > 0 ? ((bars[i].close - lastHHPrice) / lastHHPrice) * 100 : null;
-      const distHLPts = lastHLPrice !== null ? bars[i].close - lastHLPrice : null;
+        lastHHPrice !== null && lastHHPrice > 0 ? ((curClose - lastHHPrice) / lastHHPrice) * 100 : null;
+      const distHLPts = lastHLPrice !== null ? curClose - lastHLPrice : null;
       const distHLPct =
-        lastHLPrice !== null && lastHLPrice > 0 ? ((bars[i].close - lastHLPrice) / lastHLPrice) * 100 : null;
+        lastHLPrice !== null && lastHLPrice > 0 ? ((curClose - lastHLPrice) / lastHLPrice) * 100 : null;
 
       if (distHHPct !== null) {
         hhDistSumPct += Math.abs(distHHPct);
@@ -669,11 +1143,22 @@ export function scan5YearDowWrStructure(
       }
 
       if (isDayEnd) {
+        const distBOPts = priceBOLvl !== null ? Number((priceBOLvl - curClose).toFixed(2)) : null;
+        const distBOPct =
+          priceBOLvl !== null && priceBOLvl > 0
+            ? Number((((priceBOLvl - curClose) / priceBOLvl) * 100).toFixed(2))
+            : null;
+        const distBDPts = priceBDLvl !== null ? Number((curClose - priceBDLvl).toFixed(2)) : null;
+        const distBDPct =
+          priceBDLvl !== null && priceBDLvl > 0
+            ? Number((((curClose - priceBDLvl) / priceBDLvl) * 100).toFixed(2))
+            : null;
+
         dailyRows.push({
           barIndex: i,
           label: bars[i].label,
           dateStr: bars[i].dateStr,
-          close: bars[i].close,
+          close: curClose,
           wr: Number(curWr.toFixed(1)),
           dowTrend,
           wrStructure: `${wrHTag} + ${wrLTag}`,
@@ -685,8 +1170,27 @@ export function scan5YearDowWrStructure(
           distHHPct: distHHPct !== null ? Number(distHHPct.toFixed(2)) : null,
           distHLPts: distHLPts !== null ? Number(distHLPts.toFixed(2)) : null,
           distHLPct: distHLPct !== null ? Number(distHLPct.toFixed(2)) : null,
+          priceBreakoutLevel: priceBOLvl,
+          priceBreakdownLevel: priceBDLvl,
+          wrBreakoutLevel: latestIndepWrMax,
+          wrBreakdownLevel: latestIndepWrMin,
+          distToBreakoutPts: distBOPts,
+          distToBreakoutPct: distBOPct,
+          distToBreakdownPts: distBDPts,
+          distToBreakdownPct: distBDPct,
+          priceBreakoutState: bo.priceState,
+          wrBreakoutState: bo.wrState,
+          breakoutConfluence: bo.confluence,
+          extremaBarGap: curGap,
+          sessionBreakouts,
+          sessionBreakdowns,
         });
       }
+    }
+
+    if (isDayEnd) {
+      sessionBreakouts = 0;
+      sessionBreakdowns = 0;
     }
   }
 
@@ -707,6 +1211,13 @@ export function scan5YearDowWrStructure(
     maxWrGapWhenNotCoinciding,
     avgDistHHPct: hhDistCount > 0 ? hhDistSumPct / hhDistCount : 0,
     avgDistHLPct: hlDistCount > 0 ? hlDistSumPct / hlDistCount : 0,
+    priceBreakoutCount,
+    priceBreakdownCount,
+    wrBreakoutCount,
+    wrBreakdownCount,
+    confluentBreakoutCount,
+    confluentBreakdownCount,
+    avgExtremaBarGap: gapCount > 0 ? gapSum / gapCount : 0,
     dailyRows: dailyRows.reverse(),
   };
 }

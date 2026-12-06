@@ -699,8 +699,21 @@ export async function buildExcelWorkbook(params: BuildWorkbookParams): Promise<A
     { header: "5Y_Coinc_Pct", key: "cPct5y", width: 14 },
     { header: "5Y_Not_Coinc_Pct", key: "ncPct5y", width: 16 },
     { header: "5Y_Avg_WR_Gap", key: "avgGap5y", width: 15 },
+    { header: "Price_BO_Level", key: "pBO", width: 15 },
+    { header: "Price_BD_Level", key: "pBD", width: 15 },
+    { header: "Dist_To_BO_Pts", key: "distBO", width: 15 },
+    { header: "Dist_To_BD_Pts", key: "distBD", width: 15 },
+    { header: "WR_Local_Max", key: "wMax", width: 14 },
+    { header: "WR_Local_Min", key: "wMin", width: 14 },
+    { header: "Breakout_Status", key: "boStatus", width: 21 },
+    { header: "Extrema_Bar_Gap", key: "exGap", width: 16 },
+    { header: "5Y_Price_BO", key: "pBOCnt", width: 13 },
+    { header: "5Y_Price_BD", key: "pBDCnt", width: 13 },
+    { header: "5Y_WR_BO", key: "wBOCnt", width: 12 },
+    { header: "5Y_WR_BD", key: "wBDCnt", width: 12 },
+    { header: "5Y_Confluent_BO_BD", key: "confCnt", width: 19 },
   ];
-  styleHeaderRow(wsStruct, 12);
+  styleHeaderRow(wsStruct, 25);
 
   const dow5ySummaries = TIMEFRAME_KEYS.map((tf) =>
     scan5YearDowWrStructure(tf, seriesMap[tf].bars, seriesMap[tf].williamsR)
@@ -713,6 +726,7 @@ export async function buildExcelWorkbook(params: BuildWorkbookParams): Promise<A
     const fy = dow5ySummaries[idx];
     const dHH = ms.distFromHigherHigh;
     const dHL = ms.distFromHigherLow;
+    const bo = ms.breakout;
     const row = wsStruct.addRow({
       tf,
       dow: ms.dowTrend,
@@ -726,8 +740,21 @@ export async function buildExcelWorkbook(params: BuildWorkbookParams): Promise<A
       cPct5y: fy.coincidingPct / 100,
       ncPct5y: fy.notCoincidingPct / 100,
       avgGap5y: Number(fy.avgWrGapWhenNotCoinciding.toFixed(1)),
+      pBO: bo.priceBreakoutLevel,
+      pBD: bo.priceBreakdownLevel,
+      distBO: bo.distToPriceBreakoutPts,
+      distBD: bo.distToPriceBreakdownPts,
+      wMax: bo.wrBreakoutLevel,
+      wMin: bo.wrBreakdownLevel,
+      boStatus: bo.confluence,
+      exGap: bo.extremaBarGap,
+      pBOCnt: fy.priceBreakoutCount,
+      pBDCnt: fy.priceBreakdownCount,
+      wBOCnt: fy.wrBreakoutCount,
+      wBDCnt: fy.wrBreakdownCount,
+      confCnt: fy.confluentBreakoutCount + fy.confluentBreakdownCount,
     });
-    styleBaseRow(row, 12, idx % 2 === 1);
+    styleBaseRow(row, 25, idx % 2 === 1);
     row.getCell("tf").alignment = { vertical: "middle", horizontal: "center" };
     row.getCell("isCoinc").alignment = { vertical: "middle", horizontal: "center" };
     row.getCell("howFar").alignment = { vertical: "middle", horizontal: "left" };
@@ -738,13 +765,34 @@ export async function buildExcelWorkbook(params: BuildWorkbookParams): Promise<A
     row.getCell("cPct5y").numFmt = "0.00%";
     row.getCell("ncPct5y").numFmt = "0.00%";
     row.getCell("avgGap5y").numFmt = "0.0";
+    row.getCell("pBO").numFmt = "#,##0.00";
+    row.getCell("pBD").numFmt = "#,##0.00";
+    row.getCell("distBO").numFmt = "+#,##0.00;-#,##0.00;0.00";
+    row.getCell("distBD").numFmt = "+#,##0.00;-#,##0.00;0.00";
+    row.getCell("wMax").numFmt = "0.0";
+    row.getCell("wMin").numFmt = "0.0";
+    row.getCell("exGap").numFmt = "#,##0";
+    row.getCell("pBOCnt").numFmt = "#,##0";
+    row.getCell("pBDCnt").numFmt = "#,##0";
+    row.getCell("wBOCnt").numFmt = "#,##0";
+    row.getCell("wBDCnt").numFmt = "#,##0";
+    row.getCell("confCnt").numFmt = "#,##0";
     const cCell = row.getCell("isCoinc");
     cCell.fill = ms.isCoinciding ? GREEN_SOFT_FILL : AMBER_SOFT_FILL;
     cCell.font = ms.isCoinciding ? GREEN_TEXT_BOLD : AMBER_TEXT_BOLD;
+    const boCell = row.getCell("boStatus");
+    boCell.alignment = { vertical: "middle", horizontal: "center" };
+    if (bo.confluence === "BULLISH_CONFLUENT" || bo.confluence === "PRICE_ONLY_BO") {
+      boCell.fill = GREEN_SOFT_FILL;
+      boCell.font = GREEN_TEXT_BOLD;
+    } else if (bo.confluence === "BEARISH_CONFLUENT" || bo.confluence === "PRICE_ONLY_BD") {
+      boCell.fill = RED_SOFT_FILL;
+      boCell.font = RED_TEXT_BOLD;
+    }
   });
 
   // =========================================================================
-  // 7. Dow_WR_5Y_History — All 5 Years Daily Coincidence & Non-Coinciding Gap
+  // 7. Dow_WR_5Y_History — All 5 Years Daily Coincidence, Gap & Breakouts
   // =========================================================================
   const wsDowHist = workbook.addWorksheet("Dow_WR_5Y_History", {
     views: [{ state: "frozen", ySplit: 1 }],
@@ -763,8 +811,16 @@ export async function buildExcelWorkbook(params: BuildWorkbookParams): Promise<A
     { header: "How_Far_If_Not_Coinciding", key: "howFar", width: 44 },
     { header: "Dist_HH_Pts", key: "distHH", width: 13 },
     { header: "Dist_HL_Pts", key: "distHL", width: 13 },
+    { header: "Price_BO_Level", key: "pBO", width: 14 },
+    { header: "Price_BD_Level", key: "pBD", width: 14 },
+    { header: "WR_BO_Level", key: "wBO", width: 13 },
+    { header: "WR_BD_Level", key: "wBD", width: 13 },
+    { header: "Dist_To_BO_Pts", key: "distBO", width: 14 },
+    { header: "Dist_To_BD_Pts", key: "distBD", width: 14 },
+    { header: "Breakout_Confluence", key: "boConf", width: 20 },
+    { header: "Extrema_Bar_Gap", key: "exGap", width: 15 },
   ];
-  styleHeaderRow(wsDowHist, 12);
+  styleHeaderRow(wsDowHist, 20);
 
   let dhIdx = 0;
   for (const fy of dow5ySummaries) {
@@ -783,19 +839,43 @@ export async function buildExcelWorkbook(params: BuildWorkbookParams): Promise<A
         howFar: r.howFarText,
         distHH: r.distHHPts,
         distHL: r.distHLPts,
+        pBO: r.priceBreakoutLevel,
+        pBD: r.priceBreakdownLevel,
+        wBO: r.wrBreakoutLevel,
+        wBD: r.wrBreakdownLevel,
+        distBO: r.distToBreakoutPts,
+        distBD: r.distToBreakdownPts,
+        boConf: r.breakoutConfluence,
+        exGap: r.extremaBarGap,
       });
-      styleBaseRow(row, 12, dhIdx % 2 === 0);
+      styleBaseRow(row, 20, dhIdx % 2 === 0);
       row.getCell("tf").alignment = { vertical: "middle", horizontal: "center" };
       row.getCell("close").numFmt = "#,##0.00";
       row.getCell("wr").numFmt = "0.0";
       row.getCell("wrGap").numFmt = "0.0";
       row.getCell("distHH").numFmt = "+#,##0.00;-#,##0.00;0.00";
       row.getCell("distHL").numFmt = "+#,##0.00;-#,##0.00;0.00";
+      row.getCell("pBO").numFmt = "#,##0.00";
+      row.getCell("pBD").numFmt = "#,##0.00";
+      row.getCell("wBO").numFmt = "0.0";
+      row.getCell("wBD").numFmt = "0.0";
+      row.getCell("distBO").numFmt = "+#,##0.00;-#,##0.00;0.00";
+      row.getCell("distBD").numFmt = "+#,##0.00;-#,##0.00;0.00";
+      row.getCell("exGap").numFmt = "#,##0";
       row.getCell("howFar").alignment = { vertical: "middle", horizontal: "left" };
       const cc = row.getCell("coinc");
       cc.alignment = { vertical: "middle", horizontal: "center" };
       cc.fill = r.isCoinciding ? GREEN_SOFT_FILL : AMBER_SOFT_FILL;
       cc.font = r.isCoinciding ? GREEN_TEXT_BOLD : AMBER_TEXT_BOLD;
+      const bc = row.getCell("boConf");
+      bc.alignment = { vertical: "middle", horizontal: "center" };
+      if (r.breakoutConfluence === "BULLISH_CONFLUENT" || r.breakoutConfluence === "PRICE_ONLY_BO") {
+        bc.fill = GREEN_SOFT_FILL;
+        bc.font = GREEN_TEXT_BOLD;
+      } else if (r.breakoutConfluence === "BEARISH_CONFLUENT" || r.breakoutConfluence === "PRICE_ONLY_BD") {
+        bc.fill = RED_SOFT_FILL;
+        bc.font = RED_TEXT_BOLD;
+      }
     }
   }
 

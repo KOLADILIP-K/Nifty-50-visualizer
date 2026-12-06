@@ -316,7 +316,10 @@ function updateStructureSheet_(ss, payload) {
     "Timeframe", "Dow_Trend", "WR_Swings", "Coinciding", "How_Far_If_Not_Coinciding",
     "WR_Gap_Pts", "Dist_HH_Pts", "Dist_HL_Pts",
     "5Y_Eval_Bars", "5Y_Coinc_Bars", "5Y_Coinc_Pct",
-    "5Y_Not_Coinc_Bars", "5Y_Not_Coinc_Pct", "5Y_Avg_WR_Gap", "5Y_Max_WR_Gap"
+    "5Y_Not_Coinc_Bars", "5Y_Not_Coinc_Pct", "5Y_Avg_WR_Gap", "5Y_Max_WR_Gap",
+    "Price_BO_Level", "Price_BD_Level", "Dist_To_BO_Pts", "Dist_To_BD_Pts",
+    "WR_Local_Max", "WR_Local_Min", "Breakout_Status", "Extrema_Bar_Gap",
+    "5Y_Price_BO", "5Y_Price_BD", "5Y_WR_BO", "5Y_WR_BD", "5Y_Confluent_BO_BD"
   ];
   var allRows = [headers].concat(rows);
   var range = ws.getRange(1, 1, allRows.length, headers.length);
@@ -337,6 +340,28 @@ function updateStructureSheet_(ss, payload) {
   ws.getRange(2, 12, rows.length, 1).setNumberFormat("#,##0");
   ws.getRange(2, 13, rows.length, 1).setNumberFormat("0.00%");
   ws.getRange(2, 14, rows.length, 2).setNumberFormat("0.0");
+  ws.getRange(2, 16, rows.length, 2).setNumberFormat("#,##0.00");
+  ws.getRange(2, 18, rows.length, 2).setNumberFormat("+#,##0.00;-#,##0.00;0.00");
+  ws.getRange(2, 20, rows.length, 2).setNumberFormat("0.0");
+  ws.getRange(2, 23, rows.length, 6).setNumberFormat("#,##0");
+
+  var statusRange = ws.getRange(2, 22, rows.length, 1);
+  ws.setConditionalFormatRules([
+    SpreadsheetApp.newConditionalFormatRule()
+      .whenTextContains("CONFLUENT")
+      .setBackground("#DCFCE7")
+      .setFontColor("#14532D")
+      .setBold(true)
+      .setRanges([statusRange])
+      .build(),
+    SpreadsheetApp.newConditionalFormatRule()
+      .whenTextContains("BREAKDOWN")
+      .setBackground("#FEE2E2")
+      .setFontColor("#7F1D1D")
+      .setBold(true)
+      .setRanges([statusRange])
+      .build(),
+  ]);
   ws.autoResizeColumns(1, headers.length);
 }
 
@@ -350,7 +375,9 @@ function updateDow5yHistorySheet_(ss, payload) {
   var headers = [
     "Date_Time", "Timeframe", "Close", "Williams_R", "Dow_Trend",
     "WR_Swings", "Coinciding", "Status", "WR_Gap_Pts",
-    "How_Far_If_Not_Coinciding", "Dist_HH_Pts", "Dist_HL_Pts"
+    "How_Far_If_Not_Coinciding", "Dist_HH_Pts", "Dist_HL_Pts",
+    "Price_BO_Level", "Price_BD_Level", "WR_BO_Level", "WR_BD_Level",
+    "Dist_To_BO_Pts", "Dist_To_BD_Pts", "Breakout_Confluence", "Extrema_Bar_Gap"
   ];
   var allRows = [headers].concat(rows);
   var range = ws.getRange(1, 1, allRows.length, headers.length);
@@ -367,5 +394,9 @@ function updateDow5yHistorySheet_(ss, payload) {
   ws.getRange(2, 4, rows.length, 1).setNumberFormat("0.0");
   ws.getRange(2, 9, rows.length, 1).setNumberFormat("0.0");
   ws.getRange(2, 11, rows.length, 2).setNumberFormat("+#,##0.00;-#,##0.00;0.00");
+  ws.getRange(2, 13, rows.length, 2).setNumberFormat("#,##0.00");
+  ws.getRange(2, 15, rows.length, 2).setNumberFormat("0.0");
+  ws.getRange(2, 17, rows.length, 2).setNumberFormat("+#,##0.00;-#,##0.00;0.00");
+  ws.getRange(2, 20, rows.length, 1).setNumberFormat("#,##0");
   ws.autoResizeColumns(1, headers.length);
 }

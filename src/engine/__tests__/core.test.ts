@@ -11,7 +11,12 @@ import {
   computeWilliamsRStats,
 } from "../indicators";
 import { analyzeFiveCandles } from "../patterns";
-import { analyzeMarketStructure, scan5YearDowWrStructure } from "../marketStructure";
+import {
+  analyzeMarketStructure,
+  detectWrLocalExtrema,
+  evaluateBreakoutLevels,
+  scan5YearDowWrStructure,
+} from "../marketStructure";
 import { buildTimeframeSeries, getSnapshotAtBaseIndex } from "../resample";
 import { evaluateSignalCondition } from "../signals";
 import { TIMEFRAME_KEYS, type BoxColor, type CandleBar, type SignalRuleConfig } from "../types";
@@ -232,7 +237,9 @@ describe("Manual Signal Rule Evaluation & Excel Workbook", () => {
     expect(wb.getWorksheet("4hr_Data")).toBeDefined();
     expect(wb.getWorksheet("1d_Data")).toBeDefined();
     expect(wb.getWorksheet("Dow_WR_Structure")).toBeDefined();
+    expect(wb.getWorksheet("Dow_WR_Structure")!.columnCount).toBe(25);
     expect(wb.getWorksheet("Dow_WR_5Y_History")).toBeDefined();
+    expect(wb.getWorksheet("Dow_WR_5Y_History")!.columnCount).toBe(20);
 
     // Verify formatting (fills, number formats, borders, autoFilters)
     const wsStats = wb.getWorksheet("RSI_WR_5Y_Stats")!;
@@ -341,6 +348,70 @@ describe("Manual Signal Rule Evaluation & Excel Workbook", () => {
     const fy5m = scan5YearDowWrStructure("5m", sample, seriesMap["5m"].williamsR);
     expect(fy5m.evaluatedBars).toBeGreaterThan(0);
     expect(fy5m.coincidingCount + fy5m.notCoincidingCount).toBe(fy5m.evaluatedBars);
+    expect(payload.structureRows[0]).toHaveLength(28);
     expect(payload.dow5yRows.length).toBeGreaterThan(0);
+    expect(payload.dow5yRows[0]).toHaveLength(20);
+  });
+
+  it("detects independent W%R local maxima/minima and breakout/breakdown levels across all 6 timeframes with zero lookahead", () => {
+    // Construct synthetic bars with clear swing High (bar 4), swing Low (bar 9), then Breakout (bar 12), then Breakdown
+    const closes = [
+      24000, 24020, 24050, 24090, 24150, 24110, 24070, 24030, 23980, 23920,
+      23960, 24010, 24210, 24250, 24200, 24100, 23990, 23850,
+    ];
+    const bars: CandleBar[] = closes.map((c, idx) => {
+      const high = idx === 4 ? 24180 : c + 15;
+      const low = idx === 9 ? 23900 : c - 15;
+      return makeBar(idx * 5, c - 5, high, low, c);
+    });
+    const wr = Float64Array.from([
+      -70, -60, -45, -25, -8, -28, -50, -72, -88, -96,
+      -76, -55, -5, -4, -18, -58, -82, -98,
+    ]);
+
+    const snapAt12 = analyzeMarketStructure(bars, wr, 12, 2, 1, 50);
+    expect(snapAt12.wrExtrema.some((e) => e.kind === "WR_MAX")).toBe(true);
+    expect(snapAt12.wrExtrema.some((e) => e.kind === "WR_MIN")).toBe(true);
+    expect(snapAt12.breakout.priceBreakoutLevel).toBe(24180);
+    expect(snapAt12.breakout.priceBreakdownLevel).toBe(23900);
+    expect(snapAt12.breakout.wrBreakoutLevel).toBe(-8);
+    expect(snapAt12.breakout.wrBreakdownLevel).toBe(-96);
+    expect(snapAt12.breakout.priceState).toBe("PRICE_BREAKOUT");
+    expect(snapAt12.breakout.wrState).toBe("WR_BREAKOUT");
+    expect(snapAt12.breakout.confluence).toBe("BULLISH_CONFLUENT");
+    expect(snapAt12.breakout.isBreakoutEvent).toBe(true);
+
+    // Zero lookahead check: mutating future bars 13..17 must not alter snapshot at index 12
+    const mutatedBars = bars.map((b, i) => (i > 12 ? { ...b, high: 99999, low: 1000, close: 50000 } : b));
+    const mutatedWr = Float64Array.from(wr);
+    mutatedWr[14] = 0;
+    mutatedWr[15] = -100;
+    const snapMutated = analyzeMarketStructure(mutatedBars, mutatedWr, 12, 2, 1, 50);
+    expect(snapMutated.breakout).toEqual(snapAt12.breakout);
+    expect(snapMutated.wrExtrema).toEqual(snapAt12.wrExtrema);
+
+    // Independent helpers work directly
+    const wrEx = detectWrLocalExtrema(bars, wr, 12, snapAt12.pivots, 2, 1, 50);
+    expect(wrEx.length).toBeGreaterThanOrEqual(2);
+    const boAt17 = evaluateBreakoutLevels(
+      bars,
+      wr,
+      analyzeMarketStructure(bars, wr, 17, 2, 1, 50).pivots,
+      detectWrLocalExtrema(bars, wr, 17, [], 2, 1, 50),
+      17
+    );
+    expect(["PRICE_BREAKDOWN", "BELOW_SUPPORT"]).toContain(boAt17.priceState);
+    expect(["WR_BREAKDOWN", "BELOW_WR_MIN"]).toContain(boAt17.wrState);
+
+    // Real NIFTY multi-timeframe scan across ALL 6 timeframes
+    const sample = generateSampleNifty5Y(80);
+    for (const tf of TIMEFRAME_KEYS) {
+      const s = buildTimeframeSeries(sample, tf);
+      const summary = scan5YearDowWrStructure(tf, s.bars, s.williamsR);
+      expect(summary.evaluatedBars).toBeGreaterThan(0);
+      expect(summary.priceBreakoutCount + summary.priceBreakdownCount).toBeGreaterThanOrEqual(0);
+      const live = analyzeMarketStructure(s.bars, s.williamsR, s.bars.length - 1);
+      expect(live.breakout).toBeDefined();
+    }
   });
 });

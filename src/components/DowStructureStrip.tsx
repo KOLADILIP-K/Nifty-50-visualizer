@@ -1,8 +1,9 @@
 import React, { useMemo, useState } from "react";
-import { Activity, ArrowDownRight, ArrowUpRight, ChevronLeft, ChevronRight, Compass, GitCompareArrows, Search } from "lucide-react";
+import { Activity, ArrowDownRight, ArrowUpRight, ChevronLeft, ChevronRight, Compass, GitCompareArrows, Layers, Search, TrendingUp } from "lucide-react";
 import {
   analyzeMarketStructure,
   scan5YearDowWrStructure,
+  type BreakoutConfluence,
   type FiveYearDowWrSummary,
   type MarketStructureSnapshot,
   type SwingKind,
@@ -52,6 +53,46 @@ function coincidenceMeta(status: MarketStructureSnapshot["coincidence"]) {
   }
 }
 
+function confluenceMeta(conf: BreakoutConfluence) {
+  switch (conf) {
+    case "BULLISH_CONFLUENT":
+      return {
+        label: "CONFLUENT BREAKOUT",
+        cls: "border-emerald-400/80 bg-emerald-950/80 text-emerald-300",
+      };
+    case "BEARISH_CONFLUENT":
+      return {
+        label: "CONFLUENT BREAKDOWN",
+        cls: "border-rose-400/80 bg-rose-950/80 text-rose-300",
+      };
+    case "PRICE_ONLY_BO":
+      return {
+        label: "PRICE BREAKOUT",
+        cls: "border-emerald-500/60 bg-emerald-950/50 text-emerald-300",
+      };
+    case "PRICE_ONLY_BD":
+      return {
+        label: "PRICE BREAKDOWN",
+        cls: "border-rose-500/60 bg-rose-950/50 text-rose-300",
+      };
+    case "WR_ONLY_BO":
+      return {
+        label: "W%R BREAKOUT",
+        cls: "border-sky-500/60 bg-sky-950/50 text-sky-300",
+      };
+    case "WR_ONLY_BD":
+      return {
+        label: "W%R BREAKDOWN",
+        cls: "border-amber-500/60 bg-amber-950/50 text-amber-300",
+      };
+    default:
+      return {
+        label: "RANGE BOUND",
+        cls: "border-slate-700 bg-slate-900 text-slate-300",
+      };
+  }
+}
+
 export const DowStructureStrip: React.FC<DowStructureStripProps> = ({
   seriesMap,
   currentBaseIdx,
@@ -59,7 +100,9 @@ export const DowStructureStrip: React.FC<DowStructureStripProps> = ({
   onJumpToTime,
 }) => {
   const [selectedTf, setSelectedTf] = useState<TimeframeKey>("5m");
-  const [histFilter, setHistFilter] = useState<"all" | "coinciding" | "not_coinciding">("all");
+  const [histFilter, setHistFilter] = useState<
+    "all" | "coinciding" | "not_coinciding" | "breakout" | "breakdown" | "confluent"
+  >("all");
   const [histSearch, setHistSearch] = useState<string>("");
   const [histPage, setHistPage] = useState<number>(0);
 
@@ -90,13 +133,47 @@ export const DowStructureStrip: React.FC<DowStructureStripProps> = ({
   const activeSeries = seriesMap[selectedTf];
   const active5y = fiveYearByTf[selectedTf];
   const meta = coincidenceMeta(activeSnap.coincidence);
+  const bo = activeSnap.breakout;
+  const boMeta = confluenceMeta(bo.confluence);
 
   const filtered5yRows = useMemo(() => {
     const q = histSearch.trim().toLowerCase();
     return active5y.dailyRows.filter((r) => {
       if (histFilter === "coinciding" && !r.isCoinciding) return false;
       if (histFilter === "not_coinciding" && r.isCoinciding) return false;
-      if (q && !r.label.toLowerCase().includes(q) && !r.dowTrend.toLowerCase().includes(q)) return false;
+      if (
+        histFilter === "breakout" &&
+        r.priceBreakoutState !== "PRICE_BREAKOUT" &&
+        r.wrBreakoutState !== "WR_BREAKOUT" &&
+        r.breakoutConfluence !== "BULLISH_CONFLUENT" &&
+        r.sessionBreakouts === 0
+      ) {
+        return false;
+      }
+      if (
+        histFilter === "breakdown" &&
+        r.priceBreakoutState !== "PRICE_BREAKDOWN" &&
+        r.wrBreakoutState !== "WR_BREAKDOWN" &&
+        r.breakoutConfluence !== "BEARISH_CONFLUENT" &&
+        r.sessionBreakdowns === 0
+      ) {
+        return false;
+      }
+      if (
+        histFilter === "confluent" &&
+        r.breakoutConfluence !== "BULLISH_CONFLUENT" &&
+        r.breakoutConfluence !== "BEARISH_CONFLUENT"
+      ) {
+        return false;
+      }
+      if (
+        q &&
+        !r.label.toLowerCase().includes(q) &&
+        !r.dowTrend.toLowerCase().includes(q) &&
+        !r.breakoutConfluence.toLowerCase().includes(q)
+      ) {
+        return false;
+      }
       return true;
     });
   }, [active5y.dailyRows, histFilter, histSearch]);
@@ -117,6 +194,9 @@ export const DowStructureStrip: React.FC<DowStructureStripProps> = ({
     const visiblePivots = activeSnap.pivots.filter(
       (p) => p.index >= startIdx && p.index <= endIdx
     );
+    const visibleWrExtrema = activeSnap.wrExtrema.filter(
+      (e) => e.index >= startIdx && e.index <= endIdx
+    );
 
     let minP = Infinity;
     let maxP = -Infinity;
@@ -128,7 +208,7 @@ export const DowStructureStrip: React.FC<DowStructureStripProps> = ({
     minP -= pad;
     maxP += pad;
 
-    return { startIdx, bars, wrVals, visiblePivots, minP, maxP };
+    return { startIdx, bars, wrVals, visiblePivots, visibleWrExtrema, minP, maxP };
   }, [activeSeries, activeSnap]);
 
   const svgW = 860;
@@ -165,15 +245,18 @@ export const DowStructureStrip: React.FC<DowStructureStripProps> = ({
           <GitCompareArrows className="h-4 w-4 text-emerald-400" />
           <div>
             <h2 className="text-sm font-semibold uppercase tracking-wider text-slate-200">
-              5-Year Dow Theory Market Structure &amp; Williams %R Coincidence
+              5-Year Dow Theory, Local Extrema &amp; Breakout / Breakdown Levels
             </h2>
             <p className="text-xs text-slate-400">
-              Price Dow swings (HH/HL/LH/LL) aligned with Williams %R across all 5 years · Shows exact distance/gap whenever NOT coinciding
+              Independent Price &amp; Williams %R local maxima/minima, breakout/breakdown levels &amp; coincidence across all 6 timeframes
             </p>
           </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          <span className={`rounded-lg border px-2.5 py-1 text-xs font-bold ${boMeta.cls}`}>
+            {boMeta.label}
+          </span>
           <span className={`rounded-lg border px-2.5 py-1 text-xs font-bold ${meta.cls}`}>
             {meta.label} · {activeSnap.coincidenceScore}% Sync
           </span>
@@ -329,40 +412,141 @@ export const DowStructureStrip: React.FC<DowStructureStripProps> = ({
         </div>
       </div>
 
+      {/* Price Breakout/Breakdown Levels & Independent Williams %R Local Maxima/Minima */}
+      <div className="mb-3 grid gap-3 lg:grid-cols-2">
+        <div className="rounded-xl border border-slate-800 bg-slate-950/85 p-3">
+          <div className="flex items-center justify-between">
+            <span className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-300">
+              <TrendingUp className="h-3.5 w-3.5 text-emerald-400" />
+              {selectedTf} Candle Breakout &amp; Breakdown Levels
+            </span>
+            <span className={`rounded border px-1.5 py-0.5 font-mono text-[10px] font-bold ${boMeta.cls}`}>
+              {bo.priceState.replace("_", " ")}
+            </span>
+          </div>
+          <div className="mt-2 grid grid-cols-2 gap-2 text-xs">
+            <div className="rounded-lg border border-emerald-900/50 bg-emerald-950/25 px-2.5 py-1.5">
+              <div className="text-[10px] uppercase text-emerald-400">Breakout Resistance (Max)</div>
+              <div className="mt-0.5 flex items-baseline justify-between font-mono">
+                <span className="font-bold text-slate-100">
+                  {bo.priceBreakoutLevel !== null
+                    ? bo.priceBreakoutLevel.toLocaleString("en-IN", { maximumFractionDigits: 2 })
+                    : "—"}
+                </span>
+                <span className="text-[11px] text-emerald-300">
+                  {bo.distToPriceBreakoutPts !== null
+                    ? bo.distToPriceBreakoutPts <= 0
+                      ? `BO +${Math.abs(bo.distToPriceBreakoutPts).toFixed(1)}`
+                      : `Δ ${bo.distToPriceBreakoutPts.toFixed(1)} (${bo.distToPriceBreakoutPct?.toFixed(2)}%)`
+                    : "—"}
+                </span>
+              </div>
+            </div>
+            <div className="rounded-lg border border-rose-900/50 bg-rose-950/25 px-2.5 py-1.5">
+              <div className="text-[10px] uppercase text-rose-400">Breakdown Support (Min)</div>
+              <div className="mt-0.5 flex items-baseline justify-between font-mono">
+                <span className="font-bold text-slate-100">
+                  {bo.priceBreakdownLevel !== null
+                    ? bo.priceBreakdownLevel.toLocaleString("en-IN", { maximumFractionDigits: 2 })
+                    : "—"}
+                </span>
+                <span className="text-[11px] text-rose-300">
+                  {bo.distToPriceBreakdownPts !== null
+                    ? bo.distToPriceBreakdownPts <= 0
+                      ? `BD -${Math.abs(bo.distToPriceBreakdownPts).toFixed(1)}`
+                      : `+${bo.distToPriceBreakdownPts.toFixed(1)} (${bo.distToPriceBreakdownPct?.toFixed(2)}%)`
+                    : "—"}
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div className="rounded-xl border border-slate-800 bg-slate-950/85 p-3">
+          <div className="flex items-center justify-between">
+            <span className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-300">
+              <Layers className="h-3.5 w-3.5 text-sky-400" />
+              Independent W%R Local Max / Min &amp; Breakout ({selectedTf})
+            </span>
+            <span className="font-mono text-[10px] text-slate-400">
+              {bo.extremaBarGap !== null ? `Extrema Gap: ${bo.extremaBarGap} bars` : "Warmup"}
+            </span>
+          </div>
+          <div className="mt-2 grid grid-cols-2 gap-2 text-xs">
+            <div className="rounded-lg border border-sky-900/50 bg-sky-950/25 px-2.5 py-1.5">
+              <div className="flex items-center justify-between text-[10px] uppercase text-sky-400">
+                <span>W%R Local High (BO)</span>
+                <span>{bo.latestWrMax?.wrTag ?? ""}</span>
+              </div>
+              <div className="mt-0.5 flex items-baseline justify-between font-mono">
+                <span className="font-bold text-slate-100">
+                  {bo.wrBreakoutLevel !== null ? bo.wrBreakoutLevel.toFixed(1) : "—"}
+                </span>
+                <span className="text-[11px] text-sky-300">
+                  {bo.distToWrBreakout !== null
+                    ? bo.distToWrBreakout <= 0
+                      ? `BO +${Math.abs(bo.distToWrBreakout).toFixed(1)}`
+                      : `Δ ${bo.distToWrBreakout.toFixed(1)} pts`
+                    : "—"}
+                </span>
+              </div>
+            </div>
+            <div className="rounded-lg border border-amber-900/50 bg-amber-950/25 px-2.5 py-1.5">
+              <div className="flex items-center justify-between text-[10px] uppercase text-amber-400">
+                <span>W%R Local Low (BD)</span>
+                <span>{bo.latestWrMin?.wrTag ?? ""}</span>
+              </div>
+              <div className="mt-0.5 flex items-baseline justify-between font-mono">
+                <span className="font-bold text-slate-100">
+                  {bo.wrBreakdownLevel !== null ? bo.wrBreakdownLevel.toFixed(1) : "—"}
+                </span>
+                <span className="text-[11px] text-amber-300">
+                  {bo.distToWrBreakdown !== null
+                    ? bo.distToWrBreakdown <= 0
+                      ? `BD -${Math.abs(bo.distToWrBreakdown).toFixed(1)}`
+                      : `+${bo.distToWrBreakdown.toFixed(1)} pts`
+                    : "—"}
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
       {/* Synchronized Price Dow + Williams %R Visual */}
       <div className="mb-4 overflow-hidden rounded-xl border border-slate-800 bg-slate-950/90 p-2">
         <svg viewBox={`0 0 ${svgW} ${priceH + wrH + 8}`} className="w-full select-none">
-          {dHH && (
+          {bo.priceBreakoutLevel !== null && (
             <g>
               <line
                 x1={padL}
-                y1={yPrice(dHH.targetPrice)}
+                y1={yPrice(bo.priceBreakoutLevel)}
                 x2={svgW - padR}
-                y2={yPrice(dHH.targetPrice)}
-                stroke="#10b981"
-                strokeWidth={1}
-                strokeDasharray="4 3"
-                opacity={0.75}
+                y2={yPrice(bo.priceBreakoutLevel)}
+                stroke="#22c55e"
+                strokeWidth={1.3}
+                strokeDasharray="6 3"
+                opacity={0.9}
               />
-              <text x={svgW - padR + 4} y={yPrice(dHH.targetPrice) + 3} fill="#34d399" fontSize={10} fontFamily="monospace">
-                {dHH.targetTag} {Math.round(dHH.targetPrice)}
+              <text x={svgW - padR + 4} y={yPrice(bo.priceBreakoutLevel) + 3} fill="#4ade80" fontSize={9.5} fontWeight="bold" fontFamily="monospace">
+                BO {Math.round(bo.priceBreakoutLevel)}
               </text>
             </g>
           )}
-          {dHL && (
+          {bo.priceBreakdownLevel !== null && (
             <g>
               <line
                 x1={padL}
-                y1={yPrice(dHL.targetPrice)}
+                y1={yPrice(bo.priceBreakdownLevel)}
                 x2={svgW - padR}
-                y2={yPrice(dHL.targetPrice)}
-                stroke="#38bdf8"
-                strokeWidth={1}
-                strokeDasharray="4 3"
-                opacity={0.75}
+                y2={yPrice(bo.priceBreakdownLevel)}
+                stroke="#f43f5e"
+                strokeWidth={1.3}
+                strokeDasharray="6 3"
+                opacity={0.9}
               />
-              <text x={svgW - padR + 4} y={yPrice(dHL.targetPrice) + 3} fill="#38bdf8" fontSize={10} fontFamily="monospace">
-                {dHL.targetTag} {Math.round(dHL.targetPrice)}
+              <text x={svgW - padR + 4} y={yPrice(bo.priceBreakdownLevel) + 3} fill="#fb7185" fontSize={9.5} fontWeight="bold" fontFamily="monospace">
+                BD {Math.round(bo.priceBreakdownLevel)}
               </text>
             </g>
           )}
@@ -406,17 +590,62 @@ export const DowStructureStrip: React.FC<DowStructureStripProps> = ({
                 </text>
               </g>
             ))}
+            {bo.wrBreakoutLevel !== null && (
+              <g>
+                <line
+                  x1={padL}
+                  y1={yWr(bo.wrBreakoutLevel)}
+                  x2={svgW - padR}
+                  y2={yWr(bo.wrBreakoutLevel)}
+                  stroke="#34d399"
+                  strokeWidth={1.1}
+                  strokeDasharray="5 3"
+                  opacity={0.85}
+                />
+                <text x={padL + 4} y={Math.max(9, yWr(bo.wrBreakoutLevel) - 3)} fill="#34d399" fontSize={8.5} fontFamily="monospace">
+                  W%R BO {bo.wrBreakoutLevel.toFixed(1)}
+                </text>
+              </g>
+            )}
+            {bo.wrBreakdownLevel !== null && (
+              <g>
+                <line
+                  x1={padL}
+                  y1={yWr(bo.wrBreakdownLevel)}
+                  x2={svgW - padR}
+                  y2={yWr(bo.wrBreakdownLevel)}
+                  stroke="#fb7185"
+                  strokeWidth={1.1}
+                  strokeDasharray="5 3"
+                  opacity={0.85}
+                />
+                <text x={padL + 4} y={Math.min(wrH - 2, yWr(bo.wrBreakdownLevel) + 9)} fill="#fb7185" fontSize={8.5} fontFamily="monospace">
+                  W%R BD {bo.wrBreakdownLevel.toFixed(1)}
+                </text>
+              </g>
+            )}
             {wrPathD && <path d={wrPathD} fill="none" stroke="#38bdf8" strokeWidth={1.6} />}
-            {chartData.visiblePivots.map((pv) => {
-              if (!Number.isFinite(pv.wr)) return null;
-              const cx = xAt(pv.index - chartData.startIdx);
-              const cy = yWr(pv.wr);
-              const col = tagColor(pv.wrTag);
+            {chartData.visibleWrExtrema.map((ex) => {
+              const cx = xAt(ex.index - chartData.startIdx);
+              const cy = yWr(ex.value);
+              const isMax = ex.kind === "WR_MAX";
+              const col = isMax ? "#4ade80" : "#fb7185";
+              const pts = isMax
+                ? `${cx},${cy - 5} ${cx - 4},${cy + 2} ${cx + 4},${cy + 2}`
+                : `${cx},${cy + 5} ${cx - 4},${cy - 2} ${cx + 4},${cy - 2}`;
               return (
-                <g key={`w-${pv.index}-${pv.type}`}>
-                  <circle cx={cx} cy={cy} r={pv.coincides ? 3.8 : 2.5} fill={col} stroke={pv.coincides ? "#fff" : "none"} strokeWidth={1} />
-                  <text x={cx} y={pv.type === "high" ? Math.max(8, cy - 5) : Math.min(wrH - 2, cy + 10)} textAnchor="middle" fill={col} fontSize={8} fontWeight="bold" fontFamily="monospace">
-                    {pv.wrTag}
+                <g key={`wr-ex-${ex.index}-${ex.kind}`}>
+                  <polygon points={pts} fill={col} stroke="#0f172a" strokeWidth={0.8} />
+                  <text
+                    x={cx}
+                    y={isMax ? Math.max(8, cy - 7) : Math.min(wrH - 2, cy + 12)}
+                    textAnchor="middle"
+                    fill={col}
+                    fontSize={7.8}
+                    fontWeight="bold"
+                    fontFamily="monospace"
+                  >
+                    {isMax ? "WHi" : "WLo"}
                   </text>
                 </g>
               );
@@ -437,16 +666,19 @@ export const DowStructureStrip: React.FC<DowStructureStripProps> = ({
               <th className="px-3 py-2 text-right">5Y Bars</th>
               <th className="px-3 py-2 text-right">Coinciding</th>
               <th className="px-3 py-2 text-right">Not Coinciding</th>
-              <th className="px-3 py-2 text-right">Avg W%R Gap (If Not Coinc.)</th>
-              <th className="px-3 py-2 text-right">Max W%R Gap</th>
-              <th className="px-3 py-2 text-right">Avg |Dist HH|</th>
-              <th className="px-3 py-2 text-right">Now Status &amp; Gap</th>
+              <th className="px-3 py-2 text-right">Avg W%R Gap</th>
+              <th className="px-3 py-2 text-right">Price BO / BD</th>
+              <th className="px-3 py-2 text-right">W%R BO / BD</th>
+              <th className="px-3 py-2 text-right">Confluent BO / BD</th>
+              <th className="px-3 py-2 text-right">Extrema Gap</th>
+              <th className="px-3 py-2 text-right">Now BO Level</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-800/70">
             {TIMEFRAME_KEYS.map((tf) => {
               const fy = fiveYearByTf[tf];
               const live = structureByTf[tf];
+              const liveBo = live.breakout;
               return (
                 <tr
                   key={tf}
@@ -467,24 +699,27 @@ export const DowStructureStrip: React.FC<DowStructureStripProps> = ({
                     {fy.notCoincidingCount.toLocaleString()} ({fy.notCoincidingPct.toFixed(1)}%)
                   </td>
                   <td className="px-3 py-2 text-right font-mono text-slate-200">
-                    {fy.avgWrGapWhenNotCoinciding.toFixed(1)} W%R pts
+                    {fy.avgWrGapWhenNotCoinciding.toFixed(1)} pts
                   </td>
-                  <td className="px-3 py-2 text-right font-mono text-slate-400">
-                    {fy.maxWrGapWhenNotCoinciding.toFixed(1)}
+                  <td className="px-3 py-2 text-right font-mono text-slate-200">
+                    <span className="text-emerald-400">{fy.priceBreakoutCount.toLocaleString()}</span> /{" "}
+                    <span className="text-rose-400">{fy.priceBreakdownCount.toLocaleString()}</span>
+                  </td>
+                  <td className="px-3 py-2 text-right font-mono text-slate-200">
+                    <span className="text-sky-400">{fy.wrBreakoutCount.toLocaleString()}</span> /{" "}
+                    <span className="text-amber-300">{fy.wrBreakdownCount.toLocaleString()}</span>
+                  </td>
+                  <td className="px-3 py-2 text-right font-mono text-slate-200">
+                    <span className="text-emerald-300">{fy.confluentBreakoutCount.toLocaleString()}</span> /{" "}
+                    <span className="text-rose-300">{fy.confluentBreakdownCount.toLocaleString()}</span>
                   </td>
                   <td className="px-3 py-2 text-right font-mono text-slate-300">
-                    {fy.avgDistHHPct.toFixed(2)}%
+                    {fy.avgExtremaBarGap.toFixed(1)} bars
                   </td>
-                  <td className="px-3 py-2 text-right font-mono">
-                    {live.isCoinciding ? (
-                      <span className="rounded bg-emerald-950 px-1.5 py-0.5 text-[11px] font-bold text-emerald-300">
-                        COINCIDING
-                      </span>
-                    ) : (
-                      <span className="rounded bg-amber-950 px-1.5 py-0.5 text-[11px] font-bold text-amber-300">
-                        {live.gapIfNotCoinciding.wrGapPts.toFixed(1)} W%R pts away
-                      </span>
-                    )}
+                  <td className="px-3 py-2 text-right font-mono text-slate-200">
+                    {liveBo.priceBreakoutLevel !== null
+                      ? `${Math.round(liveBo.priceBreakoutLevel)} (${liveBo.distToPriceBreakoutPts !== null && liveBo.distToPriceBreakoutPts <= 0 ? "BO" : `${liveBo.distToPriceBreakoutPts?.toFixed(0)}p`})`
+                      : "—"}
                   </td>
                 </tr>
               );
@@ -493,11 +728,11 @@ export const DowStructureStrip: React.FC<DowStructureStripProps> = ({
         </table>
       </div>
 
-      {/* 5-Year Historical Coincidence & Non-Coinciding Gap Log (All 1,235 Days) */}
+      {/* 5-Year Historical Coincidence, Breakout/Breakdown & W%R Extrema Log (All 1,235 Days) */}
       <div className="rounded-xl border border-slate-800 bg-slate-950/75 p-3">
         <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
           <div className="text-xs font-semibold uppercase tracking-wider text-slate-300">
-            5-Year {selectedTf} Daily Dow × W%R Log ({filtered5yRows.length.toLocaleString()} trading days · Click any day to inspect)
+            5-Year {selectedTf} Daily Dow × W%R &amp; Breakout Log ({filtered5yRows.length.toLocaleString()} trading days · Click any day to inspect)
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <div className="relative">
@@ -509,14 +744,16 @@ export const DowStructureStrip: React.FC<DowStructureStripProps> = ({
                   setHistSearch(e.target.value);
                   setHistPage(0);
                 }}
-                placeholder="Date or trend..."
-                className="w-40 rounded-lg border border-slate-700 bg-slate-900 py-1 pl-7 pr-2 text-xs text-slate-100 placeholder:text-slate-500"
+                placeholder="Date, trend, breakout..."
+                className="w-44 rounded-lg border border-slate-700 bg-slate-900 py-1 pl-7 pr-2 text-xs text-slate-100 placeholder:text-slate-500"
               />
             </div>
             <select
               value={histFilter}
               onChange={(e) => {
-                setHistFilter(e.target.value as "all" | "coinciding" | "not_coinciding");
+                setHistFilter(
+                  e.target.value as "all" | "coinciding" | "not_coinciding" | "breakout" | "breakdown" | "confluent"
+                );
                 setHistPage(0);
               }}
               className="rounded-lg border border-slate-700 bg-slate-900 px-2 py-1 text-xs text-slate-200"
@@ -524,6 +761,9 @@ export const DowStructureStrip: React.FC<DowStructureStripProps> = ({
               <option value="all">All 5Y Days</option>
               <option value="coinciding">Coinciding Only</option>
               <option value="not_coinciding">Not Coinciding Only (Gap &gt; 0)</option>
+              <option value="breakout">Breakout Days (Price / W%R BO)</option>
+              <option value="breakdown">Breakdown Days (Price / W%R BD)</option>
+              <option value="confluent">Confluent BO / BD Only</option>
             </select>
             <div className="flex items-center gap-1 text-xs text-slate-400">
               <button
@@ -557,43 +797,61 @@ export const DowStructureStrip: React.FC<DowStructureStripProps> = ({
                 <th className="px-2.5 py-1.5 text-right">Close</th>
                 <th className="px-2.5 py-1.5 text-right">W%R</th>
                 <th className="px-2.5 py-1.5">Dow Trend</th>
-                <th className="px-2.5 py-1.5">W%R Swings</th>
                 <th className="px-2.5 py-1.5">Coinciding?</th>
-                <th className="px-2.5 py-1.5">How Far (If Not Coinciding)</th>
-                <th className="px-2.5 py-1.5 text-right">Dist HH</th>
+                <th className="px-2.5 py-1.5">BO / BD Levels (Price | W%R)</th>
+                <th className="px-2.5 py-1.5">Breakout Status</th>
+                <th className="px-2.5 py-1.5 text-right">BO/BD Dist</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-800/60">
-              {pageRows.map((r) => (
-                <tr
-                  key={r.barIndex}
-                  onClick={() => onJumpToTime(activeSeries.bars[r.barIndex]?.time ?? 0)}
-                  className="cursor-pointer transition hover:bg-slate-900"
-                >
-                  <td className="px-2.5 py-1.5 font-mono text-slate-300">{r.label}</td>
-                  <td className="px-2.5 py-1.5 text-right font-mono text-slate-200">
-                    {r.close.toLocaleString("en-IN", { maximumFractionDigits: 2 })}
-                  </td>
-                  <td className="px-2.5 py-1.5 text-right font-mono text-slate-300">{r.wr.toFixed(1)}</td>
-                  <td className="px-2.5 py-1.5 font-medium text-slate-200">{r.dowTrend}</td>
-                  <td className="px-2.5 py-1.5 font-mono text-slate-300">{r.wrStructure}</td>
-                  <td className="px-2.5 py-1.5">
-                    {r.isCoinciding ? (
-                      <span className="rounded bg-emerald-950 px-1.5 py-0.5 text-[10px] font-bold text-emerald-300">
-                        YES ({r.coincidence === "COINCIDING_BULLISH" ? "BULL" : "BEAR"})
+              {pageRows.map((r) => {
+                const cMeta = confluenceMeta(r.breakoutConfluence);
+                return (
+                  <tr
+                    key={r.barIndex}
+                    onClick={() => onJumpToTime(activeSeries.bars[r.barIndex]?.time ?? 0)}
+                    className="cursor-pointer transition hover:bg-slate-900"
+                  >
+                    <td className="px-2.5 py-1.5 font-mono text-slate-300">{r.label}</td>
+                    <td className="px-2.5 py-1.5 text-right font-mono text-slate-200">
+                      {r.close.toLocaleString("en-IN", { maximumFractionDigits: 2 })}
+                    </td>
+                    <td className="px-2.5 py-1.5 text-right font-mono text-slate-300">{r.wr.toFixed(1)}</td>
+                    <td className="px-2.5 py-1.5 font-medium text-slate-200">{r.dowTrend}</td>
+                    <td className="px-2.5 py-1.5">
+                      {r.isCoinciding ? (
+                        <span className="rounded bg-emerald-950 px-1.5 py-0.5 text-[10px] font-bold text-emerald-300">
+                          YES ({r.coincidence === "COINCIDING_BULLISH" ? "BULL" : "BEAR"})
+                        </span>
+                      ) : (
+                        <span className="rounded bg-amber-950 px-1.5 py-0.5 text-[10px] font-bold text-amber-300">
+                          NO ({r.wrGapPts.toFixed(1)} pts)
+                        </span>
+                      )}
+                    </td>
+                    <td className="px-2.5 py-1.5 font-mono text-[11px] text-slate-300">
+                      {r.priceBreakoutLevel !== null ? Math.round(r.priceBreakoutLevel) : "—"}/
+                      {r.priceBreakdownLevel !== null ? Math.round(r.priceBreakdownLevel) : "—"} |{" "}
+                      {r.wrBreakoutLevel !== null ? r.wrBreakoutLevel.toFixed(0) : "—"}/
+                      {r.wrBreakdownLevel !== null ? r.wrBreakdownLevel.toFixed(0) : "—"}
+                    </td>
+                    <td className="px-2.5 py-1.5">
+                      <span className={`rounded border px-1.5 py-0.5 text-[10px] font-bold ${cMeta.cls}`}>
+                        {cMeta.label}
                       </span>
-                    ) : (
-                      <span className="rounded bg-amber-950 px-1.5 py-0.5 text-[10px] font-bold text-amber-300">
-                        NO ({r.coincidence})
-                      </span>
-                    )}
-                  </td>
-                  <td className="px-2.5 py-1.5 font-mono text-[11px] text-slate-300">{r.howFarText}</td>
-                  <td className="px-2.5 py-1.5 text-right font-mono text-slate-300">
-                    {r.distHHPts !== null ? `${r.distHHPts >= 0 ? "+" : ""}${r.distHHPts.toFixed(1)}` : "—"}
-                  </td>
-                </tr>
-              ))}
+                      {(r.sessionBreakouts > 0 || r.sessionBreakdowns > 0) && (
+                        <span className="ml-1 font-mono text-[10px] text-slate-400">
+                          ({r.sessionBreakouts}↑/{r.sessionBreakdowns}↓)
+                        </span>
+                      )}
+                    </td>
+                    <td className="px-2.5 py-1.5 text-right font-mono text-[11px] text-slate-300">
+                      {r.distToBreakoutPts !== null ? `BO:${r.distToBreakoutPts.toFixed(0)}` : "—"} /{" "}
+                      {r.distToBreakdownPts !== null ? `BD:${r.distToBreakdownPts.toFixed(0)}` : "—"}
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>

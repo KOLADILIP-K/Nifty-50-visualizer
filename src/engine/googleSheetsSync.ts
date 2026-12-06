@@ -169,6 +169,7 @@ export function buildGoogleSheetsPayload(params: {
     const fy = dow5ySummaries[idx];
     const dHH = ms.distFromHigherHigh;
     const dHL = ms.distFromHigherLow;
+    const bo = ms.breakout;
     return [
       tf,
       ms.dowTrend,
@@ -185,6 +186,19 @@ export function buildGoogleSheetsPayload(params: {
       fy.notCoincidingPct / 100,
       Number(fy.avgWrGapWhenNotCoinciding.toFixed(1)),
       fy.maxWrGapWhenNotCoinciding,
+      bo.priceBreakoutLevel,
+      bo.priceBreakdownLevel,
+      bo.distToPriceBreakoutPts,
+      bo.distToPriceBreakdownPts,
+      bo.wrBreakoutLevel,
+      bo.wrBreakdownLevel,
+      bo.confluence,
+      bo.extremaBarGap,
+      fy.priceBreakoutCount,
+      fy.priceBreakdownCount,
+      fy.wrBreakoutCount,
+      fy.wrBreakdownCount,
+      fy.confluentBreakoutCount + fy.confluentBreakdownCount,
     ];
   });
 
@@ -204,6 +218,14 @@ export function buildGoogleSheetsPayload(params: {
         r.howFarText,
         r.distHHPts,
         r.distHLPts,
+        r.priceBreakoutLevel,
+        r.priceBreakdownLevel,
+        r.wrBreakoutLevel,
+        r.wrBreakdownLevel,
+        r.distToBreakoutPts,
+        r.distToBreakdownPts,
+        r.breakoutConfluence,
+        r.extremaBarGap,
       ]);
     }
   }
