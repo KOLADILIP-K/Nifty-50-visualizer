@@ -125,15 +125,20 @@ const THIN_BORDER: Partial<ExcelJS.Borders> = {
 
 function styleHeaderRow(ws: ExcelJS.Worksheet, colCount: number) {
   const headerRow = ws.getRow(1);
-  headerRow.height = 26;
+  headerRow.height = 32;
   for (let c = 1; c <= colCount; c++) {
+    const col = ws.getColumn(c);
+    const hdrText = String(headerRow.getCell(c).value ?? "");
+    if (hdrText.length + 6 > (col.width ?? 12)) {
+      col.width = Math.max(col.width ?? 12, Math.min(48, hdrText.length + 6));
+    }
     const cell = headerRow.getCell(c);
     cell.fill = HEADER_FILL;
     cell.font = { name: "Calibri", bold: true, color: { argb: "FFFFFFFF" }, size: 11 };
     cell.alignment = { vertical: "middle", horizontal: "center", wrapText: true };
     cell.border = {
       top: { style: "medium", color: { argb: "FF0F172A" } },
-      bottom: { style: "medium", color: { argb: "FF334155" } },
+      bottom: { style: "medium", color: { argb: "FF38BDF8" } },
       left: { style: "thin", color: { argb: "FF334155" } },
       right: { style: "thin", color: { argb: "FF334155" } },
     };

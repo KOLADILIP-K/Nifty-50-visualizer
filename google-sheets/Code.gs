@@ -64,6 +64,42 @@ function getOrCreateSheet_(ss, name) {
   return ws;
 }
 
+function formatHeaderSpacing_(ws, headers) {
+  var hdr = ws.getRange(1, 1, 1, headers.length);
+  ws.setRowHeight(1, 38);
+  hdr.setBackground("#0F172A");
+  hdr.setFontColor("#FFFFFF");
+  hdr.setFontWeight("bold");
+  hdr.setFontSize(10);
+  hdr.setHorizontalAlignment("center");
+  hdr.setVerticalAlignment("middle");
+  hdr.setWrap(true);
+  ws.setFrozenRows(1);
+
+  var customWidths = {
+    "How_Far_If_Not_Coinciding": 390,
+    "Rule Summary": 340,
+    "Date_Time": 165,
+    "Timestamp (IST)": 175,
+    "Dow_Trend": 205,
+    "WR_Swings": 215,
+    "Status": 185,
+    "Breakout_Status": 185,
+    "Breakout_Confluence": 190,
+    "Price_BO_State": 165,
+    "WR_BO_State": 155,
+    "Price_Local_Max_BO": 165,
+    "Price_Local_Min_BD": 165,
+    "WR_Local_Max_BO": 155,
+    "WR_Local_Min_BD": 155
+  };
+  for (var i = 0; i < headers.length; i++) {
+    var h = String(headers[i]);
+    var px = customWidths[h] || Math.max(122, Math.round(h.length * 8.8 + 36));
+    ws.setColumnWidth(i + 1, px);
+  }
+}
+
 function updateFourRowSheet_(ss, payload) {
   var ws = getOrCreateSheet_(ss, "Dashboard_4Row_View");
   ws.clear();
@@ -185,13 +221,6 @@ function updateStatsSheet_(ss, payload) {
   range.setValues(allRows);
   range.setBorder(true, true, true, true, true, true, "#CBD5E1", SpreadsheetApp.BorderStyle.SOLID);
 
-  var hdr = ws.getRange(1, 1, 1, headers.length);
-  hdr.setBackground("#0F172A");
-  hdr.setFontColor("#FFFFFF");
-  hdr.setFontWeight("bold");
-  hdr.setHorizontalAlignment("center");
-  ws.setFrozenRows(1);
-
   if (rows.length > 0) {
     ws.getRange(2, 5, rows.length, 1).setNumberFormat("#,##0");
     ws.getRange(2, 6, rows.length, 1).setNumberFormat("0.00%");
@@ -207,7 +236,7 @@ function updateStatsSheet_(ss, payload) {
       colorCell.setHorizontalAlignment("center");
     }
   }
-  ws.autoResizeColumns(1, headers.length);
+  formatHeaderSpacing_(ws, headers);
 }
 
 function updateSignalsSheet_(ss, payload) {
@@ -222,13 +251,6 @@ function updateSignalsSheet_(ss, payload) {
   range.setValues(allRows);
   range.setBorder(true, true, true, true, true, true, "#CBD5E1", SpreadsheetApp.BorderStyle.SOLID);
 
-  var hdr = ws.getRange(1, 1, 1, headers.length);
-  hdr.setBackground("#0F172A");
-  hdr.setFontColor("#FFFFFF");
-  hdr.setFontWeight("bold");
-  hdr.setHorizontalAlignment("center");
-  ws.setFrozenRows(1);
-
   if (rows.length > 0) {
     ws.getRange(2, 4, rows.length, 2).setNumberFormat("0.0");
     for (var i = 0; i < rows.length; i++) {
@@ -240,7 +262,7 @@ function updateSignalsSheet_(ss, payload) {
       dirCell.setHorizontalAlignment("center");
     }
   }
-  ws.autoResizeColumns(1, headers.length);
+  formatHeaderSpacing_(ws, headers);
 }
 
 function updateMtfTimelineSheet_(ss, payload) {
@@ -260,13 +282,6 @@ function updateMtfTimelineSheet_(ss, payload) {
   var range = ws.getRange(1, 1, allRows.length, headers.length);
   range.setValues(allRows);
   range.setBorder(true, true, true, true, true, true, "#CBD5E1", SpreadsheetApp.BorderStyle.SOLID);
-
-  var hdr = ws.getRange(1, 1, 1, headers.length);
-  hdr.setBackground("#0F172A");
-  hdr.setFontColor("#FFFFFF");
-  hdr.setFontWeight("bold");
-  hdr.setHorizontalAlignment("center");
-  ws.setFrozenRows(1);
 
   ws.getRange(2, 2, rows.length, 6).setNumberFormat("#,##0.00");
   ws.getRange(2, 8, rows.length, 12).setNumberFormat("0.0").setHorizontalAlignment("center");
@@ -303,7 +318,7 @@ function updateMtfTimelineSheet_(ss, payload) {
       .setRanges([wrRange])
       .build(),
   ]);
-  ws.autoResizeColumns(1, headers.length);
+  formatHeaderSpacing_(ws, headers);
 }
 
 function updateStructureSheet_(ss, payload) {
@@ -327,13 +342,6 @@ function updateStructureSheet_(ss, payload) {
   var range = ws.getRange(1, 1, allRows.length, headers.length);
   range.setValues(allRows);
   range.setBorder(true, true, true, true, true, true, "#CBD5E1", SpreadsheetApp.BorderStyle.SOLID);
-
-  var hdr = ws.getRange(1, 1, 1, headers.length);
-  hdr.setBackground("#0F172A");
-  hdr.setFontColor("#FFFFFF");
-  hdr.setFontWeight("bold");
-  hdr.setHorizontalAlignment("center");
-  ws.setFrozenRows(1);
 
   ws.getRange(2, 6, rows.length, 1).setNumberFormat("0.0");
   ws.getRange(2, 7, rows.length, 2).setNumberFormat("+#,##0.00;-#,##0.00;0.00");
@@ -364,7 +372,7 @@ function updateStructureSheet_(ss, payload) {
       .setRanges([statusRange])
       .build(),
   ]);
-  ws.autoResizeColumns(1, headers.length);
+  formatHeaderSpacing_(ws, headers);
 }
 
 function updatePerTfDowHistorySheets_(ss, payload) {
@@ -389,13 +397,6 @@ function updatePerTfDowHistorySheets_(ss, payload) {
     var allRows = [headers].concat(rows);
     ws.getRange(1, 1, allRows.length, headers.length).setValues(allRows);
 
-    var hdr = ws.getRange(1, 1, 1, headers.length);
-    hdr.setBackground("#0F172A");
-    hdr.setFontColor("#FFFFFF");
-    hdr.setFontWeight("bold");
-    hdr.setHorizontalAlignment("center");
-    ws.setFrozenRows(1);
-
     ws.getRange(2, 2, rows.length, 1).setNumberFormat("#,##0.00");
     ws.getRange(2, 3, rows.length, 1).setNumberFormat("0.0");
     ws.getRange(2, 8, rows.length, 1).setNumberFormat("0.0");
@@ -405,7 +406,7 @@ function updatePerTfDowHistorySheets_(ss, payload) {
     ws.getRange(2, 16, rows.length, 2).setNumberFormat("+#,##0.00;-#,##0.00;0.00");
     ws.getRange(2, 19, rows.length, 1).setNumberFormat("#,##0");
     ws.getRange(2, 22, rows.length, 2).setNumberFormat("#,##0");
-    ws.autoResizeColumns(1, headers.length);
+    formatHeaderSpacing_(ws, headers);
   }
 }
 
@@ -429,13 +430,6 @@ function updatePerTfBoEventsSheets_(ss, payload) {
     var allRows = [headers].concat(rows);
     ws.getRange(1, 1, allRows.length, headers.length).setValues(allRows);
 
-    var hdr = ws.getRange(1, 1, 1, headers.length);
-    hdr.setBackground("#0F172A");
-    hdr.setFontColor("#FFFFFF");
-    hdr.setFontWeight("bold");
-    hdr.setHorizontalAlignment("center");
-    ws.setFrozenRows(1);
-
     ws.getRange(2, 2, rows.length, 1).setNumberFormat("#,##0.00");
     ws.getRange(2, 3, rows.length, 1).setNumberFormat("0.0");
     ws.getRange(2, 6, rows.length, 1).setNumberFormat("0.0");
@@ -443,6 +437,6 @@ function updatePerTfBoEventsSheets_(ss, payload) {
     ws.getRange(2, 10, rows.length, 2).setNumberFormat("0.0");
     ws.getRange(2, 12, rows.length, 2).setNumberFormat("+#,##0.00;-#,##0.00;0.00");
     ws.getRange(2, 17, rows.length, 1).setNumberFormat("#,##0");
-    ws.autoResizeColumns(1, headers.length);
+    formatHeaderSpacing_(ws, headers);
   }
 }
