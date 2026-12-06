@@ -513,6 +513,133 @@ export const DowStructureStrip: React.FC<DowStructureStripProps> = ({
         </div>
       </div>
 
+      {/* All-6-Timeframe Live Coincidence, No Coincidence, Local Extrema, Breakout & Breakdown Matrix */}
+      <div className="mb-3 overflow-x-auto rounded-xl border border-slate-800 bg-slate-950/85">
+        <div className="border-b border-slate-800 px-3 py-2 text-xs font-semibold uppercase tracking-wider text-slate-200">
+          All-Timeframe Coincidence, No Coincidence, Local Extrema, Breakout &amp; Breakdown Matrix ({TIMEFRAME_KEYS.join(" · ")})
+        </div>
+        <table className="w-full text-left text-xs">
+          <thead>
+            <tr className="border-b border-slate-800 text-[11px] uppercase text-slate-400">
+              <th className="px-2.5 py-2">TF</th>
+              <th className="px-2.5 py-2">Coincidence / No Coincidence</th>
+              <th className="px-2.5 py-2">How Far (If No Coinc.)</th>
+              <th className="px-2.5 py-2">Price Extrema (Max / Min)</th>
+              <th className="px-2.5 py-2">W%R Extrema (Max / Min)</th>
+              <th className="px-2.5 py-2">Breakout Level &amp; Dist</th>
+              <th className="px-2.5 py-2">Breakdown Level &amp; Dist</th>
+              <th className="px-2.5 py-2 text-right">Status</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-slate-800/70">
+            {TIMEFRAME_KEYS.map((tf) => {
+              const s = structureByTf[tf];
+              const tfBo = s.breakout;
+              const tfConf = confluenceMeta(tfBo.confluence);
+              return (
+                <tr
+                  key={`matrix-${tf}`}
+                  onClick={() => {
+                    setSelectedTf(tf);
+                    setHistPage(0);
+                  }}
+                  className={`cursor-pointer transition hover:bg-slate-900 ${
+                    selectedTf === tf ? "bg-slate-900/90" : ""
+                  }`}
+                >
+                  <td className="px-2.5 py-2 font-bold text-sky-300">{tf}</td>
+                  <td className="px-2.5 py-2">
+                    {s.isCoinciding ? (
+                      <span className="rounded bg-emerald-950 px-1.5 py-0.5 text-[10px] font-bold text-emerald-300">
+                        COINCIDING ({s.coincidence === "COINCIDING_BULLISH" ? "BULL" : "BEAR"})
+                      </span>
+                    ) : (
+                      <span className="rounded bg-amber-950 px-1.5 py-0.5 text-[10px] font-bold text-amber-300">
+                        NO COINCIDENCE
+                      </span>
+                    )}
+                    <div className="mt-0.5 font-mono text-[10px] text-slate-400">
+                      {s.dowTrend} · {s.wrStructure}
+                    </div>
+                  </td>
+                  <td className="px-2.5 py-2 font-mono text-[11px] text-slate-300">
+                    {s.isCoinciding ? "0.0 W%R pts (Aligned)" : `${s.gapIfNotCoinciding.wrGapPts.toFixed(1)} W%R pts`}
+                  </td>
+                  <td className="px-2.5 py-2 font-mono text-[11px] text-slate-200">
+                    <span className="text-emerald-300">
+                      H:{tfBo.latestPriceMax ? Math.round(tfBo.latestPriceMax.price) : "—"}
+                    </span>{" "}
+                    /{" "}
+                    <span className="text-rose-300">
+                      L:{tfBo.latestPriceMin ? Math.round(tfBo.latestPriceMin.price) : "—"}
+                    </span>
+                  </td>
+                  <td className="px-2.5 py-2 font-mono text-[11px] text-slate-200">
+                    <span className="text-sky-300">
+                      {tfBo.latestWrMax ? `${tfBo.latestWrMax.value.toFixed(1)}(${tfBo.latestWrMax.wrTag})` : "—"}
+                    </span>{" "}
+                    /{" "}
+                    <span className="text-amber-300">
+                      {tfBo.latestWrMin ? `${tfBo.latestWrMin.value.toFixed(1)}(${tfBo.latestWrMin.wrTag})` : "—"}
+                    </span>
+                    <div className="text-[10px] text-slate-400">
+                      Gap: {tfBo.extremaBarGap !== null ? `${tfBo.extremaBarGap} bars` : "—"}
+                    </div>
+                  </td>
+                  <td className="px-2.5 py-2 font-mono text-[11px]">
+                    <div className="text-emerald-300">
+                      {tfBo.priceBreakoutLevel !== null ? tfBo.priceBreakoutLevel.toFixed(1) : "—"}{" "}
+                      <span className="text-[10px] text-slate-400">
+                        ({tfBo.distToPriceBreakoutPts !== null
+                          ? tfBo.distToPriceBreakoutPts <= 0
+                            ? `BO +${Math.abs(tfBo.distToPriceBreakoutPts).toFixed(1)}`
+                            : `Δ${tfBo.distToPriceBreakoutPts.toFixed(1)}`
+                          : "—"})
+                      </span>
+                    </div>
+                    <div className="text-[10px] text-sky-300">
+                      W%R: {tfBo.wrBreakoutLevel !== null ? tfBo.wrBreakoutLevel.toFixed(1) : "—"} (
+                      {tfBo.distToWrBreakout !== null
+                        ? tfBo.distToWrBreakout <= 0
+                          ? "BO"
+                          : `Δ${tfBo.distToWrBreakout.toFixed(1)}`
+                        : "—"}
+                      )
+                    </div>
+                  </td>
+                  <td className="px-2.5 py-2 font-mono text-[11px]">
+                    <div className="text-rose-300">
+                      {tfBo.priceBreakdownLevel !== null ? tfBo.priceBreakdownLevel.toFixed(1) : "—"}{" "}
+                      <span className="text-[10px] text-slate-400">
+                        ({tfBo.distToPriceBreakdownPts !== null
+                          ? tfBo.distToPriceBreakdownPts <= 0
+                            ? `BD -${Math.abs(tfBo.distToPriceBreakdownPts).toFixed(1)}`
+                            : `+${tfBo.distToPriceBreakdownPts.toFixed(1)}`
+                          : "—"})
+                      </span>
+                    </div>
+                    <div className="text-[10px] text-amber-300">
+                      W%R: {tfBo.wrBreakdownLevel !== null ? tfBo.wrBreakdownLevel.toFixed(1) : "—"} (
+                      {tfBo.distToWrBreakdown !== null
+                        ? tfBo.distToWrBreakdown <= 0
+                          ? "BD"
+                          : `+${tfBo.distToWrBreakdown.toFixed(1)}`
+                        : "—"}
+                      )
+                    </div>
+                  </td>
+                  <td className="px-2.5 py-2 text-right">
+                    <span className={`rounded border px-1.5 py-0.5 text-[10px] font-bold ${tfConf.cls}`}>
+                      {tfConf.label}
+                    </span>
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+
       {/* Synchronized Price Dow + Williams %R Visual */}
       <div className="mb-4 overflow-hidden rounded-xl border border-slate-800 bg-slate-950/90 p-2">
         <svg viewBox={`0 0 ${svgW} ${priceH + wrH + 8}`} className="w-full select-none">
